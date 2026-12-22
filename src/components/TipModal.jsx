@@ -1,7 +1,9 @@
 import { X, ArrowUpRight, Tag } from 'lucide-react';
+import { makeTipFallbackSvg } from '../utils/tipFallback';
 
 export default function TipModal({
   tip,
+  tipImageSrc,
   relatedVariants,
   relatedProtocols,
   showSalesLayer,
@@ -80,7 +82,7 @@ export default function TipModal({
           </button>
         </div>
 
-        {/* Variant Switcher (e.g. MZ6-6mm / MZ6-9mm / MZ6-14mm / MZ6-17mm) */}
+        {/* Variant Switcher */}
         {relatedVariants && relatedVariants.length > 1 && (
           <div style={{ padding: '10px 20px', backgroundColor: '#0e1729', borderBottom: '1px solid #24344f', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.76rem', color: '#94a3b8', marginRight: '4px' }}>동일 계열 규격:</span>
@@ -118,7 +120,6 @@ export default function TipModal({
             padding: '20px',
           }}
         >
-          {/* Left: Product Image + Price (Sales Only) + Codes */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div
               style={{
@@ -133,13 +134,19 @@ export default function TipModal({
               }}
             >
               <img
-                src={tip.img}
+                src={tipImageSrc}
                 alt={tip.name}
+                onError={(e) => {
+                  if (!e.currentTarget.dataset.fallback) {
+                    e.currentTarget.dataset.fallback = '1';
+                    e.currentTarget.src = makeTipFallbackSvg(tip);
+                  }
+                }}
                 style={{ maxWidth: '100%', maxHeight: '280px', objectFit: 'contain' }}
               />
             </div>
 
-            {showSalesLayer && tip.priceUsd && (
+            {import.meta.env.VITE_HUB_MODE !== 'offline-client' && showSalesLayer && tip.priceUsd && (
               <div
                 style={{
                   backgroundColor: 'rgba(229, 184, 92, 0.12)',
@@ -180,7 +187,6 @@ export default function TipModal({
             )}
           </div>
 
-          {/* Right: Specs + Related Protocols */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div
               className="tip-desc"

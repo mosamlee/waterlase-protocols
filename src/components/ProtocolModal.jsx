@@ -1,4 +1,4 @@
-import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers } from 'lucide-react';
 
 const EVIDENCE_BADGE = {
   ok: { label: '확인됨', bg: 'rgba(34, 197, 94, 0.16)', color: '#4ade80', border: 'rgba(34, 197, 94, 0.35)' },
@@ -10,10 +10,12 @@ const EVIDENCE_BADGE = {
 
 export default function ProtocolModal({
   protocol,
+  siblingProtocols,
   showSalesLayer,
   onClose,
   onPrev,
   onNext,
+  onSwitchProtocol,
   onSelectTip,
   onCopyParams,
   copiedParams,
@@ -72,21 +74,21 @@ export default function ProtocolModal({
                   {protocol.subGroup}
                 </span>
               )}
-              {showSalesLayer && protocol.grade && (
+              {import.meta.env.VITE_HUB_MODE !== 'offline-client' && showSalesLayer && protocol.grade && (
                 <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#e5b85c', backgroundColor: 'rgba(229,184,92,0.14)', border: '1px solid rgba(229,184,92,0.35)', padding: '2px 8px', borderRadius: '999px' }}>
                   근거 등급 {protocol.grade}
                 </span>
               )}
-              {showSalesLayer && protocol.salesOnly && (
+              {import.meta.env.VITE_HUB_MODE !== 'offline-client' && showSalesLayer && protocol.salesOnly && (
                 <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#fb923c', backgroundColor: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', padding: '2px 8px', borderRadius: '999px' }}>
                   사내 확인 필요 (원장님 뷰 비노출)
                 </span>
               )}
             </div>
-            <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.01em' }}>
+            <h2 style={{ margin: 0, fontSize: '1.36rem', fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.01em' }}>
               {protocol.title}
               {protocol.koTitle && (
-                <span style={{ fontSize: '0.92rem', fontWeight: 500, color: '#94a3b8', marginLeft: '10px' }}>
+                <span style={{ fontSize: '0.9rem', fontWeight: 500, color: '#94a3b8', marginLeft: '10px' }}>
                   {protocol.koTitle}
                 </span>
               )}
@@ -153,6 +155,46 @@ export default function ProtocolModal({
           </div>
         </div>
 
+        {/* Linked Sub-Protocols Bar within same Lineup */}
+        {siblingProtocols && siblingProtocols.length > 1 && (
+          <div
+            style={{
+              padding: '10px 22px',
+              backgroundColor: '#0c1526',
+              borderBottom: '1px solid #24344f',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '7px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '5px', marginRight: '4px' }}>
+              <Layers size={13} color="#38bdf8" /> 연관 세부 프로토콜 ({siblingProtocols.length}):
+            </span>
+            {siblingProtocols.map((sib) => {
+              const active = sib.id === protocol.id;
+              return (
+                <button
+                  key={sib.id}
+                  onClick={() => onSwitchProtocol(sib.id)}
+                  style={{
+                    fontSize: '0.77rem',
+                    padding: '5px 11px',
+                    borderRadius: '999px',
+                    border: active ? '1px solid #38bdf8' : '1px solid #2a3d5c',
+                    backgroundColor: active ? 'rgba(56,189,248,0.18)' : '#14223a',
+                    color: active ? '#38bdf8' : '#cbd5e1',
+                    fontWeight: active ? 700 : 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {sib.youtubeId ? '🎬 ' : ''}{sib.title}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Body */}
         <div
           className="modal-two-col"
@@ -161,7 +203,7 @@ export default function ProtocolModal({
             gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)',
           }}
         >
-          {/* Left Pane: Video + Indication + Protocol Table + Tips */}
+          {/* Left Pane */}
           <div
             className="modal-left-pane"
             style={{
@@ -172,7 +214,6 @@ export default function ProtocolModal({
               gap: '16px',
             }}
           >
-            {/* Video Player */}
             {protocol.youtubeId ? (
               <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: '12px', overflow: 'hidden', backgroundColor: '#070d19', border: '1px solid #24344f' }}>
                 <iframe
@@ -187,7 +228,7 @@ export default function ProtocolModal({
               <div
                 style={{
                   borderRadius: '12px',
-                  padding: '20px',
+                  padding: '18px',
                   background: 'linear-gradient(135deg, rgba(14,165,233,0.12), rgba(15,23,42,0.85))',
                   border: '1px dashed #2e4568',
                   display: 'flex',
@@ -195,12 +236,12 @@ export default function ProtocolModal({
                   gap: '14px',
                 }}
               >
-                <div style={{ width: '44px', height: '44px', borderRadius: '10px', backgroundColor: 'rgba(56,189,248,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div style={{ width: '42px', height: '42px', borderRadius: '10px', backgroundColor: 'rgba(56,189,248,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <PlayCircle size={22} color="#38bdf8" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#e2e8f0' }}>한국어 임상 영상 준비 중</div>
-                  <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '2px', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#e2e8f0' }}>한국어 임상 영상 준비 중</div>
+                  <div style={{ fontSize: '0.79rem', color: '#94a3b8', marginTop: '2px', lineHeight: 1.5 }}>
                     아래 단계별 세팅 프로토콜, 임상 포인트, 권장 팁 사양을 먼저 참고하실 수 있습니다.
                   </div>
                 </div>
@@ -208,12 +249,11 @@ export default function ProtocolModal({
             )}
 
             {isOffline && protocol.youtubeId && (
-              <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '-10px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '-10px' }}>
                 ※ 오프라인 환경에서는 YouTube 영상이 재생되지 않을 수 있으며, 아래 프로토콜 표와 임상 포인트는 인터넷 없이 열람됩니다.
               </div>
             )}
 
-            {/* Indication */}
             {protocol.indication && (
               <div
                 style={{
@@ -222,7 +262,7 @@ export default function ProtocolModal({
                   borderLeft: '4px solid #e5b85c',
                   borderRadius: '10px',
                   padding: '11px 14px',
-                  fontSize: '0.84rem',
+                  fontSize: '0.83rem',
                   lineHeight: 1.55,
                   color: '#f3e5c0',
                 }}
@@ -244,7 +284,7 @@ export default function ProtocolModal({
                   gap: '8px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.85rem', fontWeight: 700, color: '#f8fafc' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.84rem', fontWeight: 700, color: '#f8fafc' }}>
                   <FileText size={15} color="#38bdf8" />
                   단계별 세팅 프로토콜
                 </div>
@@ -254,7 +294,7 @@ export default function ProtocolModal({
                     display: 'flex',
                     alignItems: 'center',
                     gap: '5px',
-                    fontSize: '0.76rem',
+                    fontSize: '0.75rem',
                     fontWeight: 600,
                     padding: '4px 10px',
                     borderRadius: '6px',
@@ -270,7 +310,7 @@ export default function ProtocolModal({
               </div>
 
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.81rem' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#132038', color: '#94a3b8', textAlign: 'left' }}>
                       <th style={{ padding: '8px 10px', borderBottom: '1px solid #24344f', fontWeight: 600 }}>단계</th>
@@ -287,7 +327,7 @@ export default function ProtocolModal({
                         <td style={{ padding: '9px 10px', color: '#38bdf8', fontWeight: 600, whiteSpace: 'nowrap' }}>{row.power}</td>
                         <td style={{ padding: '9px 10px', color: '#cbd5e1', whiteSpace: 'nowrap' }}>{row.hz}</td>
                         <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
-                          {row.tip && row.tip !== '확인 필요' ? (
+                          {row.tip && row.tip !== '확인 필요' && row.tip !== '장비 화면 기준' ? (
                             <button
                               onClick={() => onSelectTip(row.tip)}
                               style={{
@@ -296,7 +336,7 @@ export default function ProtocolModal({
                                 border: '1px solid rgba(56,189,248,0.35)',
                                 borderRadius: '6px',
                                 padding: '2px 8px',
-                                fontSize: '0.78rem',
+                                fontSize: '0.77rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                               }}
@@ -316,16 +356,15 @@ export default function ProtocolModal({
               </div>
 
               {protocol.protocolNote && (
-                <div style={{ padding: '9px 12px', fontSize: '0.76rem', color: '#94a3b8', backgroundColor: '#0b1323', lineHeight: 1.5 }}>
+                <div style={{ padding: '9px 12px', fontSize: '0.75rem', color: '#94a3b8', backgroundColor: '#0b1323', lineHeight: 1.5 }}>
                   {protocol.protocolNote}
                 </div>
               )}
             </div>
 
-            {/* Linked Tips Bar */}
             {protocol.tips && protocol.tips.length > 0 && (
               <div style={{ backgroundColor: '#0e1729', border: '1px solid #24344f', borderRadius: '12px', padding: '12px 14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.79rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '8px' }}>
                   <Wrench size={14} color="#2dd4bf" />
                   연계 팁 사양 바로보기 <span style={{ fontWeight: 400, color: '#64748b' }}>(클릭 시 팁 사진·직경·길이·적응증 표시)</span>
                 </div>
@@ -340,7 +379,7 @@ export default function ProtocolModal({
                         color: '#2dd4bf',
                         borderRadius: '8px',
                         padding: '5px 11px',
-                        fontSize: '0.8rem',
+                        fontSize: '0.79rem',
                         fontWeight: 700,
                         cursor: 'pointer',
                       }}
@@ -353,17 +392,16 @@ export default function ProtocolModal({
             )}
           </div>
 
-          {/* Right Pane: Headline + Clinical Points + (Sales Layer: Ment & Evidence) */}
+          {/* Right Pane */}
           <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '18px', backgroundColor: '#0e1729' }}>
             {protocol.headline && (
-              <p style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, lineHeight: 1.45, color: '#f8fafc' }}>
+              <p style={{ margin: 0, fontSize: '1.03rem', fontWeight: 700, lineHeight: 1.45, color: '#f8fafc' }}>
                 {protocol.headline}
               </p>
             )}
 
-            {/* Clinical Points */}
             <div>
-              <h4 style={{ margin: '0 0 10px 0', fontSize: '0.88rem', fontWeight: 700, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <h4 style={{ margin: '0 0 10px 0', fontSize: '0.87rem', fontWeight: 700, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Sparkles size={15} /> 임상 포인트 · 절차 가이드
               </h4>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '9px' }}>
@@ -371,7 +409,7 @@ export default function ProtocolModal({
                   <li
                     key={idx}
                     style={{
-                      fontSize: '0.86rem',
+                      fontSize: '0.85rem',
                       lineHeight: 1.6,
                       color: '#cbd5e1',
                       paddingLeft: '14px',
@@ -396,13 +434,12 @@ export default function ProtocolModal({
               </ul>
             </div>
 
-            {/* Sales / Admin Only Layer */}
             {import.meta.env.VITE_HUB_MODE !== 'offline-client' && showSalesLayer && (
               <>
                 {protocol.salesMent && (
                   <div style={{ borderTop: '1px solid #24344f', paddingTop: '16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <h4 style={{ margin: 0, fontSize: '0.88rem', fontWeight: 700, color: '#e5b85c', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <h4 style={{ margin: 0, fontSize: '0.87rem', fontWeight: 700, color: '#e5b85c' }}>
                         🔒 원장님 상담 멘트 (사내 영업 전용)
                       </h4>
                       <button
@@ -411,7 +448,7 @@ export default function ProtocolModal({
                           display: 'flex',
                           alignItems: 'center',
                           gap: '5px',
-                          fontSize: '0.76rem',
+                          fontSize: '0.75rem',
                           fontWeight: 600,
                           padding: '4px 10px',
                           borderRadius: '7px',
@@ -432,7 +469,7 @@ export default function ProtocolModal({
                         borderLeft: '4px solid #e5b85c',
                         borderRadius: '10px',
                         padding: '13px 15px',
-                        fontSize: '0.85rem',
+                        fontSize: '0.84rem',
                         lineHeight: 1.72,
                         color: '#e2e8f0',
                         whiteSpace: 'pre-line',
@@ -445,7 +482,7 @@ export default function ProtocolModal({
 
                 {protocol.evidence && protocol.evidence.length > 0 && (
                   <div style={{ borderTop: '1px solid #24344f', paddingTop: '16px' }}>
-                    <h4 style={{ margin: '0 0 10px 0', fontSize: '0.88rem', fontWeight: 700, color: '#fb923c', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <h4 style={{ margin: '0 0 10px 0', fontSize: '0.87rem', fontWeight: 700, color: '#fb923c', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <ShieldAlert size={15} /> 근거 · 확인 상태 및 상담 주의사항
                     </h4>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -459,14 +496,14 @@ export default function ProtocolModal({
                               gridTemplateColumns: 'auto 1fr',
                               gap: '10px',
                               alignItems: 'start',
-                              fontSize: '0.81rem',
+                              fontSize: '0.8rem',
                               lineHeight: 1.55,
                               color: '#cbd5e1',
                             }}
                           >
                             <span
                               style={{
-                                fontSize: '0.71rem',
+                                fontSize: '0.7rem',
                                 fontWeight: 700,
                                 padding: '2px 8px',
                                 borderRadius: '6px',

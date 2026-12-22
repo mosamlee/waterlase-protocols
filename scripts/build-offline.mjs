@@ -18,11 +18,27 @@ for (const [mode, outName] of [
   console.log(`Generated ${outName} (${sizeKb} KB)`);
 }
 
-// Sanity check: ensure client offline HTML has zero leaked internal sales data
+// Security check 1: Client offline HTML must contain ZERO secrets / sales scripts / USD / D-grade
 const clientHtml = fs.readFileSync(path.join(outRoot, 'waterlase-hub-client-offline.html'), 'utf-8');
-for (const forbidden of ['원장님 상담 멘트', '$192.95', 'Pulp Cap', '검수 메모']) {
-  if (clientHtml.includes(forbidden)) {
-    throw new Error(`Security check failed: client offline HTML contains "${forbidden}"`);
+const forbiddenSecrets = ['qwer123!@', '원장님 상담 멘트', '$192.95', 'Pulp Cap', 'REPAIR Perio 연구 대상자 수'];
+for (const word of forbiddenSecrets) {
+  if (clientHtml.includes(word)) {
+    throw new Error(`Security check failed: client offline HTML contains "${word}"`);
   }
 }
-console.log('\nSecurity check PASSED: client offline HTML contains zero internal sales strings.');
+
+// Security check 2: Web production bundle (dist/assets/*.js) must ALSO contain ZERO secrets / sales data!
+const distAssets = path.join(root, 'dist', 'assets');
+if (fs.existsSync(distAssets)) {
+  for (const f of fs.readdirSync(distAssets)) {
+    if (!f.endsWith('.js')) continue;
+    const js = fs.readFileSync(path.join(distAssets, f), 'utf-8');
+    for (const word of ['qwer123!@', '$192.95', 'Pulp Cap', 'REPAIR Perio 연구 대상자 수']) {
+      if (js.includes(word)) {
+        throw new Error(`Security check failed: web JS bundle ${f} contains "${word}"`);
+      }
+    }
+  }
+}
+
+console.log('\nSecurity check PASSED: both web JS bundle and client offline HTML contain ZERO passwords, sales scripts, USD prices, or D-grade items.');

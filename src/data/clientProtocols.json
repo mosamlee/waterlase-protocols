@@ -1,7 +1,62 @@
 [
   {
+    "id": "proto-scaling",
+    "sourceId": "ref-scaling",
+    "lineupId": "scaling",
+    "isPrimary": true,
+    "title": "Scaling (Laser-Assisted Calculus Removal)",
+    "koTitle": "초음파 병행 레이저 치석·바이오필름 보조",
+    "category": "1. Hygiene Care – Inflammation Control",
+    "subGroup": "Scaling",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "RFPT5",
+      "MZ6"
+    ],
+    "tip": "RFPT5 / MZ6",
+    "power": "1.5W / 30Hz - 75Hz",
+    "waterAir": "Water 50% / Air 40%",
+    "summary": "초음파·수기구 스케일링 후 치주낭 내 잔존 치석·스미어층 및 염증성 연조직을 보조 제거하는 위생 관리 프로토콜.",
+    "headline": "기존 초음파 스케일링에 레이저 치주낭 세정 단계를 더합니다",
+    "indication": "폐쇄·개방 소파를 통한 치은연하 치석 제거, 치주낭 내 병변 연조직 제거 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "Step 1 · 기존 스케일링 선행",
+        "text": "초음파 스케일러 및 수기구로 치은연상·연하 치석과 바이오필름을 우선 제거합니다."
+      },
+      {
+        "label": "Step 2 · 치주낭 내측 세정",
+        "text": "RFPT5 방사형 팁으로 치주낭 내 잔여 염증성 연조직·스미어층을 저출력으로 정리합니다."
+      },
+      {
+        "label": "Step 3 · 고속 흡입 병행",
+        "text": "치주낭 내 공기·물 분사가 조직 간극에 갇히지 않도록 고속 흡입을 병행합니다."
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "Sulcular Debridement",
+        "power": "1.5 W",
+        "hz": "75 Hz",
+        "tip": "RFPT5",
+        "note": "H mode · Water 50% / Air 40% · iPlus Pocket Therapy Closed 화면 기준"
+      },
+      {
+        "step": "Inner Epithelium Removal",
+        "power": "1.5 W",
+        "hz": "30 Hz",
+        "tip": "RFPT5",
+        "note": "H mode · Water 50% / Air 40% · iPlus 장비 화면 기준"
+      }
+    ],
+    "protocolNote": "Waterlase는 단독 스케일러 대체 장비가 아니라 초음파·수기구 스케일링과 병행하는 치주낭 세정 보조 프로토콜입니다."
+  },
+  {
     "id": "proto-01",
     "sourceId": "01",
+    "lineupId": "initial-perio",
+    "isPrimary": true,
     "title": "Periodontitis (REPAIR Perio)",
     "koTitle": "레이저 보조 치주염 관리 프로토콜",
     "category": "1. Hygiene Care – Inflammation Control",
@@ -61,8 +116,372 @@
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
   },
   {
+    "id": "proto-08",
+    "sourceId": "08",
+    "lineupId": "initial-perio",
+    "isPrimary": false,
+    "title": "Non-Surgical Perio Therapy",
+    "koTitle": "폐쇄형 치주낭 치료 (iPlus Pocket Therapy · Closed)",
+    "category": "1. Hygiene Care – Inflammation Control",
+    "subGroup": "Initial Periodontal & Peri-implant Treatment",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "RFPT5",
+      "MZ6",
+      "MC3",
+      "MGG6"
+    ],
+    "tip": "RFPT5 / MZ6 / MC3 / MGG6",
+    "power": "1.5 W / 30 Hz",
+    "waterAir": "Air 40% / Water 50%",
+    "summary": "SRP 이후 남은 치주낭에 절개 없이 레이저 단계를 더하는 폐쇄형 접근",
+    "headline": "지금의 SRP 흐름은 그대로, 레이저 단계만 더합니다",
+    "indication": "폐쇄 또는 개방 소파를 통한 치주염 치은연하 치석 제거, 치주낭 내 병변 연조직 제거 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "외측 상피 제거",
+        "text": "팁을 연조직에 대고 눌러 상피를 제거 (애니메이션 자막)"
+      },
+      {
+        "label": "내측 상피·육아조직 제거",
+        "text": "팁을 측방·수직으로 쓸며 치주낭 기저부까지 진행 (애니메이션 자막)"
+      },
+      {
+        "label": "초음파 debridement",
+        "text": "초음파 기구로 debridement"
+      },
+      {
+        "label": "레이저 치석·스미어층 제거",
+        "text": "초음파 단계 후 남은 치석과 스미어층 제거, 근면의 세균 감소로 섬유모세포 부착을 돕는다고 설명 (애니메이션 자막)"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "내측 상피 제거",
+        "power": "1.5 W",
+        "hz": "30 Hz",
+        "tip": "RFPT5",
+        "note": "H mode · Air 40% / Water 50%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
+    "id": "proto-14",
+    "sourceId": "14",
+    "lineupId": "initial-perio",
+    "isPrimary": false,
+    "title": "Ulcer Clinical",
+    "koTitle": "재발성 아프타성 구내염 임상 영상",
+    "category": "1. Hygiene Care – Inflammation Control",
+    "subGroup": "Initial Periodontal & Peri-implant Treatment",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MG6",
+      "MZ6"
+    ],
+    "tip": "MG6 / MZ6",
+    "power": "0.25 W / 20 Hz",
+    "waterAir": "Air 10% / Water 0%",
+    "summary": "구내염 병변을 비접촉으로 조사하는 임상 영상, Er,Cr:YSGG 무작위 대조 연구 1편 존재",
+    "headline": "통증 완화 보조 술식, 효과 지속은 단정하지 않습니다",
+    "indication": "구내염(canker sores, herpetic and aphthous ulcers of the oral mucosa) 치료 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "병변 확인",
+        "text": "병변 위치와 크기를 먼저 확인 (영상 장면 판독)"
+      },
+      {
+        "label": "비접촉 조사",
+        "text": "RCT는 팁을 병변에 접촉하지 않는 비접촉으로 병변당 20초 조사"
+      },
+      {
+        "label": "환자 반응 확인",
+        "text": "조사 중 통증 징후를 관찰하고 필요 시 중단 (사용설명서 마취·통증 관찰 원칙)"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "비접촉 조사 (RCT 조건)",
+        "power": "0.25 W",
+        "hz": "20 Hz",
+        "tip": "MG6",
+        "note": "Air 10% / Water 0% · 병변당 20초 · Waterlase MD 연구"
+      },
+      {
+        "step": "사내 임상가이드 원본",
+        "power": "0.5~1.0 W",
+        "hz": "20~30 Hz",
+        "tip": "MZ6",
+        "note": "모드·Air/Water 미기재"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
+    "id": "proto-03",
+    "sourceId": "03",
+    "lineupId": "gingivectomy",
+    "isPrimary": true,
+    "title": "Gingivectomy",
+    "koTitle": "치은절제술",
+    "category": "2. Soft Tissue Cutting",
+    "subGroup": "Gingivectomy",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6",
+      "MGG6",
+      "MZ5",
+      "MT4"
+    ],
+    "tip": "MZ6 / MGG6 / MZ5 / MT4",
+    "power": "3.25 W / 75 Hz",
+    "waterAir": "Air 20% / Water 30%",
+    "summary": "Rapid Cut, Smooth Cut, Tissue Plasty 3단계 프리셋으로 치은 절제",
+    "headline": "치은절제를 속도·절단면·마무리 세 단계로 선택합니다",
+    "indication": "치은절제술, 치은 과증식 감소, 치은 절개·절제 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "절제 · Rapid Cut",
+        "text": "팁을 연조직 표면에서 1 mm 위치에 둠"
+      },
+      {
+        "label": "절제 · Smooth Cut",
+        "text": "S 모드(장펄스 700 µs)는 연조직 전용. 경조직 처치에 사용 금지"
+      },
+      {
+        "label": "형태 정리 · Tissue Plasty",
+        "text": "저출력으로 최종 윤곽 정리"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "절제 (Rapid Cut)",
+        "power": "3.25 W",
+        "hz": "75 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 20% / Water 30%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
+    "id": "proto-22",
+    "sourceId": "22",
+    "lineupId": "gingivectomy",
+    "isPrimary": false,
+    "title": "Biopsy",
+    "koTitle": "조직 생검 (절제·절개)",
+    "category": "2. Soft Tissue Cutting",
+    "subGroup": "Gingivectomy",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6",
+      "MC3",
+      "MT4"
+    ],
+    "tip": "MZ6 / MC3 / MT4",
+    "power": "2.75 W / 75 Hz",
+    "waterAir": "Air 20% / Water 40%",
+    "summary": "절제·지혈·레이저 밴드 프리셋 제공, 제거한 조직은 반드시 병리검사",
+    "headline": "생검 절제와 지혈을 한 장비로, 병리검사는 원칙대로",
+    "indication": "절제·절개 생검, 병변 제거 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "조직 긴장",
+        "text": "지혈 겸자로 조직을 긴장시킴"
+      },
+      {
+        "label": "절제 · Rapid Cut",
+        "text": "팁을 조직에서 1 mm 거리에 두고 느린 좌우 운동으로 절제"
+      },
+      {
+        "label": "절제 · Smooth Cut",
+        "text": "S 모드(장펄스 700 µs)는 연조직 전용. 경조직 처치에 사용 금지"
+      },
+      {
+        "label": "지혈",
+        "text": "팁을 표적에서 1~3 mm 띄우고 느린 원형 운동으로 지혈"
+      },
+      {
+        "label": "레이저 밴드",
+        "text": "최저 출력 건조 설정으로 표면 코팅 (구개정판 사용설명서 주석)"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "절제 (Rapid Cut)",
+        "power": "2.75 W",
+        "hz": "75 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 20% / Water 40%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
+    "id": "proto-21",
+    "sourceId": "21",
+    "lineupId": "gingivectomy",
+    "isPrimary": false,
+    "title": "Troughing",
+    "koTitle": "치은 열구 확장 (인상 채득용)",
+    "category": "2. Soft Tissue Cutting",
+    "subGroup": "Gingivectomy",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6"
+    ],
+    "tip": "MZ6",
+    "power": "2.0W / 50Hz (지혈 0.5W / 30Hz)",
+    "waterAir": "Water 10% / Air 10%",
+    "summary": "마진을 따라 팁을 0.5~1.5 mm 거리로 유지하는 치은 열구 확장",
+    "headline": "보철 인상 전 마진 노출을 레이저로 정리합니다",
+    "indication": "보철 인상용 치은 troughing (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "마진 따라 troughing",
+        "text": "지대치 마진을 따라가며 팁을 표적 조직에서 0.5~1.5 mm 거리로 유지"
+      },
+      {
+        "label": "지혈",
+        "text": "출혈 시 팁을 1~3 mm 띄우고 원형 운동으로 처치"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "Rapid Cut",
+        "power": "2.0 W",
+        "hz": "50 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Water 10% / Air 10% · iPlus 장비 화면 기준"
+      },
+      {
+        "step": "Hemostasis (지혈)",
+        "power": "0.5 W",
+        "hz": "30 Hz",
+        "tip": "MZ6",
+        "note": "S mode · Water 1% / Air 20% · iPlus 장비 화면 기준"
+      }
+    ],
+    "protocolNote": "Waterlase iPlus 장비 화면 프리셋(Gold 핸드피스) 기준입니다. 임상 적용 전 장비 화면 값을 최종 확인하세요."
+  },
+  {
+    "id": "proto-19",
+    "sourceId": "19",
+    "lineupId": "frenectomy",
+    "isPrimary": true,
+    "title": "Maxillary Frenectomy",
+    "koTitle": "상순소대절제술",
+    "category": "2. Soft Tissue Cutting",
+    "subGroup": "Frenectomy",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6",
+      "MC3",
+      "MT4"
+    ],
+    "tip": "MZ6 / MC3 / MT4",
+    "power": "2.75 W / 75 Hz",
+    "waterAir": "Air 20% / Water 30%",
+    "summary": "상순소대를 절제, 섬유 해제, 지혈 순서로 정리하는 소수술",
+    "headline": "소대 절제를 단계 프리셋으로 표준화합니다",
+    "indication": "소대 절제·절개 (Frenectomy and frenotomy) (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "조직 긴장 · 절제 시작",
+        "text": "입술을 당겨 조직을 긴장시킨 뒤 각화 조직에서 절제 시작"
+      },
+      {
+        "label": "절제 · Smooth Cut",
+        "text": "S 모드(장펄스 700 µs)는 연조직 전용. 경조직 처치에 사용 금지"
+      },
+      {
+        "label": "섬유 해제",
+        "text": "팁을 좌우로 천천히 쓸어 조직 섬유를 해제"
+      },
+      {
+        "label": "지혈",
+        "text": "팁을 표적에서 1~3 mm 떨어뜨리고(defocus) 발사하며 천천히 원형으로 움직여 지혈, 필요 시 반복"
+      },
+      {
+        "label": "레이저 밴드",
+        "text": "최저 출력의 건조(물 OFF) 설정으로 조직 표면을 코팅하는 개념. 통증·지혈 보조 목적으로 사용설명서 주석에 기재 (구개정판 기준)"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "절제 (Rapid Cut)",
+        "power": "2.75 W",
+        "hz": "75 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 20% / Water 30%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
+    "id": "proto-20",
+    "sourceId": "20",
+    "lineupId": "frenectomy",
+    "isPrimary": false,
+    "title": "Lingual Frenectomy",
+    "koTitle": "설소대절제술",
+    "category": "2. Soft Tissue Cutting",
+    "subGroup": "Frenectomy",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6",
+      "MC3",
+      "MT4"
+    ],
+    "tip": "MZ6 / MC3 / MT4",
+    "power": "2.75 W / 75 Hz",
+    "waterAir": "Air 20% / Water 30%",
+    "summary": "혀를 긴장시키고 겸자 아래에서 절제, 팁을 띄워 지혈하는 설소대 절제",
+    "headline": "설소대 절제도 같은 프리셋 구성으로 진행합니다",
+    "indication": "소대 절제·절개 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "혀 긴장 · 절제 시작",
+        "text": "혀를 당겨 긴장시키고 지혈 겸자(hemostat) 아래쪽에서 절제 시작"
+      },
+      {
+        "label": "절제 · Smooth Cut",
+        "text": "S 모드(장펄스 700 µs)는 연조직 전용. 경조직 처치에 사용 금지"
+      },
+      {
+        "label": "섬유 해제",
+        "text": "팁을 좌우로 천천히 움직임"
+      },
+      {
+        "label": "지혈",
+        "text": "출혈 부위에서 팁을 1~3 mm 띄우고 느린 원형 운동으로 소작"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "절제 (Rapid Cut)",
+        "power": "2.75 W",
+        "hz": "75 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 20% / Water 30%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
     "id": "fibroma-removal",
     "sourceId": "hub-fibroma",
+    "lineupId": "fibroma",
+    "isPrimary": true,
     "title": "Fibroma Removal",
     "koTitle": "섬유종 제거술",
     "category": "2. Soft Tissue Cutting",
@@ -75,37 +494,165 @@
     "tip": "MZ6",
     "power": "0.5W - 2.75W / 40Hz - 50Hz",
     "waterAir": "Water 1% - 40% / Air 20%",
-    "summary": "출혈 없이 정밀하게 연조직을 절제(Soft Tissue Cutting)하고 지혈하는 프로토콜.",
+    "summary": "출혈을 줄이며 정밀하게 섬유종을 절제하고 지혈까지 한 장비로 마무리하는 연조직 절제 프로토콜.",
     "headline": "절제와 지혈을 한 장비로 정밀하게 진행하는 섬유종 제거",
-    "indication": "섬유종 제거, 구강 연조직 절개·절제 (iPlus 사용설명서 §2)",
+    "indication": "섬유종 제거(Fibroma removal), 절제 생검 및 구강 연조직 절개·절제 (iPlus 사용설명서 §2)",
     "points": [
       {
         "label": "Step 1 · 절제 라인 디자인",
-        "text": "절제 라인 디자인 및 마킹"
+        "text": "병소 경계를 확인하고 지혈 겸자로 조직을 긴장시킨 뒤 절제 라인을 설정합니다."
       },
       {
         "label": "Step 2 · 연조직 절제",
-        "text": "접촉식 팁으로 부드러운 핸들링 절제"
+        "text": "MZ6 팁을 조직에서 약 1 mm 거리에 두고 천천히 좌우로 이동하며 절제합니다."
       },
       {
-        "label": "Step 3 · 지혈 및 정리",
-        "text": "주변 연조직 지혈 및 경계 정리 (제거된 병소는 조직병리 검사 의뢰)"
+        "label": "Step 3 · 지혈 및 병리검사",
+        "text": "필요 시 팁을 1~3 mm 띄워(defocus) 저출력으로 지혈하며, 제거한 종물은 반드시 조직병리 검사를 의뢰합니다."
       }
     ],
     "protocolRows": [
       {
-        "step": "섬유종 절제",
-        "power": "0.5~2.75 W",
-        "hz": "40~50 Hz",
+        "step": "연조직 절제 (Rapid Cut)",
+        "power": "2.75 W",
+        "hz": "40 Hz",
         "tip": "MZ6",
-        "note": "Water 1~40% / Air 20% · 조직 반응에 따라 조정"
+        "note": "H mode · Water 40% / Air 20% · iPlus Biopsy/Soft Tissue 화면 기준"
+      },
+      {
+        "step": "부드러운 절제 (Comfort Cut)",
+        "power": "1.5 W",
+        "hz": "20 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Water 20% / Air 20% · 조직 반응에 따라 조정"
+      },
+      {
+        "step": "지혈 · Laser Bandage (Dry)",
+        "power": "0.5 W",
+        "hz": "50 Hz",
+        "tip": "MZ6",
+        "note": "S mode · Water 1% / Air 20% · 1~3 mm 이격 조사"
       }
     ],
-    "protocolNote": "설정값은 가장 낮은 권장 출력에서 시작해 조직 반응을 보며 조정하고, 제거한 병소는 조직병리 검사를 의뢰합니다."
+    "protocolNote": "설정값은 가장 낮은 권장 출력에서 시작해 조직 반응을 보며 조정하고, 제거한 병소는 모두 조직병리 검사를 의뢰합니다."
+  },
+  {
+    "id": "proto-17",
+    "sourceId": "17",
+    "lineupId": "crown-lengthening",
+    "isPrimary": true,
+    "title": "Closed Flap Crown Lengthening",
+    "koTitle": "골 치관연장술 · 폐쇄형 (iPlus Osseous Crown Lengthening · Closed)",
+    "category": "3. Soft & Hard Tissue – Definitive Treatment",
+    "subGroup": "Crown Lengthening",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6",
+      "MT4",
+      "MC3",
+      "MGG6"
+    ],
+    "tip": "MZ6 / MT4 / MC3 / MGG6",
+    "power": "2.5 W / 75 Hz",
+    "waterAir": "Air 20% / Water 40%",
+    "summary": "판막 없이 연조직과 골을 정리하는 폐쇄형 치관연장, 팁 눈금 깊이 활용",
+    "headline": "폐쇄형 치관연장의 절개·골 성형 단계를 프리셋으로 제공",
+    "indication": "골 치관연장술, 연조직 치관연장술, 골 성형·골 절제 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "절개선 설정",
+        "text": "절개선을 천천히 그림"
+      },
+      {
+        "label": "도 경사 형성",
+        "text": "팁을 치은에 45도로 두고 경사(bevel) 형성"
+      },
+      {
+        "label": "치은 칼라 제거",
+        "text": "영상에서 치은 칼라를 제거 (사용 기구 자막 미표기)"
+      },
+      {
+        "label": "골 윤곽 수정 · Osseous Recontouring",
+        "text": "팁을 치근면과 평행하게 이동하여 골 조직 수정"
+      },
+      {
+        "label": "최종 골 성형 · Bone Plasty",
+        "text": "최종 성형: 팁을 표면에 90도로 두고 천천히 브러시처럼 이동 (영상 자막)"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "연조직 절제 (Gingivectomy)",
+        "power": "2.5 W",
+        "hz": "75 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 20% / Water 40%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
+    "id": "proto-18",
+    "sourceId": "18",
+    "lineupId": "crown-lengthening",
+    "isPrimary": false,
+    "title": "Open Flap Crown Lengthening",
+    "koTitle": "골 치관연장술 · 개방형 (iPlus Osseous Crown Lengthening · Open)",
+    "category": "3. Soft & Hard Tissue – Definitive Treatment",
+    "subGroup": "Crown Lengthening",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6",
+      "MT4",
+      "MC3",
+      "MGG6"
+    ],
+    "tip": "MZ6 / MT4 / MC3 / MGG6",
+    "power": "2.5 W / 50 Hz",
+    "waterAir": "Air 20% / Water 40%",
+    "summary": "절개, 판막 거상, 골 능선 처치, 복위·봉합까지 순서화한 개방형 치관연장",
+    "headline": "개방형 치관연장의 전 과정을 영상으로 확인",
+    "indication": "골 치관연장술, 판막 형성, 골 성형·골 절제 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "절개선 설정 · 치은 절제",
+        "text": "절개선을 천천히 그림"
+      },
+      {
+        "label": "판막 형성 · Flap",
+        "text": "판막 거상 시 팁을 골 표면을 따라 쓸어 줌"
+      },
+      {
+        "label": "골 윤곽 수정 · Osseous Recontouring",
+        "text": "팁을 수직에서 측방으로 이동하며 골 능선(crest)을 따라 처치"
+      },
+      {
+        "label": "연조직 성형 · Tissue Plasty",
+        "text": "판막 복위 전 연조직 성형"
+      },
+      {
+        "label": "판막 복위 · 봉합 · 거즈 압박",
+        "text": "판막 복위, 봉합, 거즈 압박"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "판막 형성 (Flap)",
+        "power": "2.5 W",
+        "hz": "50 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 20% / Water 40%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
   },
   {
     "id": "proto-23",
     "sourceId": "23",
+    "lineupId": "advanced-perio",
+    "isPrimary": true,
     "title": "Peri-Implantitis (REPAIR Implant)",
     "koTitle": "레이저 보조 임플란트 주위염 관리 프로토콜",
     "category": "3. Soft & Hard Tissue – Definitive Treatment",
@@ -165,497 +712,10 @@
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
   },
   {
-    "id": "crown-removal",
-    "sourceId": "hub-crown",
-    "title": "Crown Removal",
-    "koTitle": "크라운 제거술 (도재·세라믹)",
-    "category": "4. Esthetics",
-    "subGroup": "Crown/Veneer Removal",
-    "model": "Waterlase iPlus",
-    "youtubeId": "UXMpwJBNNNA",
-    "tips": [
-      "MZ6",
-      "MZ10"
-    ],
-    "tip": "MZ6 / MZ10",
-    "power": "4.5W / 20Hz",
-    "waterAir": "Water 50% / Air 50%",
-    "summary": "도재·세라믹 크라운을 버로 갈아내지 않고 접착층에 작용해 비침습 탈락을 유도하는 프로토콜.",
-    "headline": "지대치 손상을 최소화하는 도재·세라믹 크라운 제거",
-    "indication": "도재·세라믹 보철물(크라운·비니어) 제거. 금속·PFM 제외 (Express 사용설명서)",
-    "points": [
-      {
-        "label": "Step 1 · 마진 및 교합면 조사",
-        "text": "보철물 마진 및 교합면 중심 레이저 스캐닝 조사"
-      },
-      {
-        "label": "Step 2 · 접착 결합 파괴",
-        "text": "접착 레진 시멘트 결합 파괴 유도 (크라운 최대 권장 시간 5분 이내)"
-      },
-      {
-        "label": "Step 3 · 탈락 및 평가",
-        "text": "지대치 손상 없이 안전한 탈락 확인 (시간 내 미탈락 시 기존 방법 전환)"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "크라운 제거",
-        "power": "4.5 W",
-        "hz": "20 Hz",
-        "tip": "MZ6",
-        "note": "Water 50% / Air 50% · 최대 5분 이내"
-      }
-    ],
-    "protocolNote": "금속 또는 PFM(도재 용착 금속) 크라운에는 사용하지 않으며, 권장 시간을 초과하면 치수 과열 위험이 있습니다."
-  },
-  {
-    "id": "proto-09",
-    "sourceId": "09",
-    "title": "Veneer Removal",
-    "koTitle": "비니어 제거 원리 애니메이션",
-    "category": "4. Esthetics",
-    "subGroup": "Crown/Veneer Removal",
-    "model": "Waterlase iPlus / Express",
-    "youtubeId": "0zoU_VVlFcg",
-    "tips": [
-      "MZ6",
-      "MZ10"
-    ],
-    "tip": "MZ6 / MZ10",
-    "power": "3.5W / 20Hz (3.0~5.0W)",
-    "waterAir": "Water 50% / Air 50%",
-    "summary": "레이저가 도재를 통과해 하부 접착 시멘트에 작용하는 비니어 제거 원리를 애니메이션으로 설명",
-    "headline": "버로 갈아내지 않고 접착층에 작용하는 비니어 제거 원리",
-    "indication": "도재·세라믹 보철물(비니어·크라운) 제거. 금속·PFM 제외 (Express 사용설명서)",
-    "points": [
-      {
-        "label": "원리 · 조사 준비",
-        "text": "레이저 에너지가 도재를 통과해 비니어 아래 접착 시멘트에 작용하도록 조사 (영상 장면 판독, 자막 없음)"
-      },
-      {
-        "label": "조사 순서",
-        "text": "보철물 표면의 가장자리(margin)를 먼저 처치하고 이후 중앙을 스캐닝 방식으로 처치"
-      },
-      {
-        "label": "탈락 확인",
-        "text": "비니어 최대 권장 시간은 1분. 초과하지 않음"
-      },
-      {
-        "label": "임상 조사 흐름",
-        "text": "실제 구강에서 핸드피스를 비니어 표면에 두고 조사하며 흡입·견인을 병행하는 장면 (영상 장면 판독, 영상 내 문구는 \"도재·세라믹 크라운과 비니어 대상\"과 Dr. Patrick Broome 제공 표기)"
-      },
-      {
-        "label": "탈락 확인 · 제거 후 평가",
-        "text": "제거 후 치질과 보철물의 파절·크랙·표면 상태를 확인하고 재접착 또는 재수복을 판단"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "비니어 제거",
-        "power": "3.0~5.0 W",
-        "hz": "20 Hz",
-        "tip": "MZ10",
-        "note": "사내 임상가이드 원본 · 제조사 공식 수치 확인 필요"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-08",
-    "sourceId": "08",
-    "title": "Non-Surgical Perio Therapy",
-    "koTitle": "폐쇄형 치주낭 치료 (iPlus Pocket Therapy · Closed)",
-    "category": "1. Hygiene Care – Inflammation Control",
-    "subGroup": "Initial Periodontal & Peri-implant Treatment",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [
-      "RFPT5",
-      "MZ6",
-      "MC3",
-      "MGG6"
-    ],
-    "tip": "RFPT5 / MZ6 / MC3 / MGG6",
-    "power": "1.5 W / 30 Hz",
-    "waterAir": "Air 40% / Water 50%",
-    "summary": "SRP 이후 남은 치주낭에 절개 없이 레이저 단계를 더하는 폐쇄형 접근",
-    "headline": "지금의 SRP 흐름은 그대로, 레이저 단계만 더합니다",
-    "indication": "폐쇄 또는 개방 소파를 통한 치주염 치은연하 치석 제거, 치주낭 내 병변 연조직 제거 (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "외측 상피 제거",
-        "text": "팁을 연조직에 대고 눌러 상피를 제거 (애니메이션 자막)"
-      },
-      {
-        "label": "내측 상피·육아조직 제거",
-        "text": "팁을 측방·수직으로 쓸며 치주낭 기저부까지 진행 (애니메이션 자막)"
-      },
-      {
-        "label": "초음파 debridement",
-        "text": "초음파 기구로 debridement"
-      },
-      {
-        "label": "레이저 치석·스미어층 제거",
-        "text": "초음파 단계 후 남은 치석과 스미어층 제거, 근면의 세균 감소로 섬유모세포 부착을 돕는다고 설명 (애니메이션 자막)"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "내측 상피 제거",
-        "power": "1.5 W",
-        "hz": "30 Hz",
-        "tip": "RFPT5",
-        "note": "H mode · Air 40% / Water 50%"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-14",
-    "sourceId": "14",
-    "title": "Ulcer Clinical",
-    "koTitle": "재발성 아프타성 구내염 임상 영상",
-    "category": "1. Hygiene Care – Inflammation Control",
-    "subGroup": "Hygiene Care",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [
-      "MG6",
-      "MZ6"
-    ],
-    "tip": "MG6 / MZ6",
-    "power": "0.25 W / 20 Hz",
-    "waterAir": "Air 10% / Water 0%",
-    "summary": "구내염 병변을 비접촉으로 조사하는 임상 영상, Er,Cr:YSGG 무작위 대조 연구 1편 존재",
-    "headline": "통증 완화 보조 술식, 효과 지속은 단정하지 않습니다",
-    "indication": "구내염(canker sores, herpetic and aphthous ulcers of the oral mucosa) 치료 (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "병변 확인",
-        "text": "병변 위치와 크기를 먼저 확인 (영상 장면 판독)"
-      },
-      {
-        "label": "비접촉 조사",
-        "text": "RCT는 팁을 병변에 접촉하지 않는 비접촉으로 병변당 20초 조사"
-      },
-      {
-        "label": "환자 반응 확인",
-        "text": "조사 중 통증 징후를 관찰하고 필요 시 중단 (사용설명서 마취·통증 관찰 원칙)"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "비접촉 조사 (RCT 조건)",
-        "power": "0.25 W",
-        "hz": "20 Hz",
-        "tip": "MG6",
-        "note": "Air 10% / Water 0% · 병변당 20초 · Waterlase MD 연구"
-      },
-      {
-        "step": "사내 임상가이드 원본",
-        "power": "0.5~1.0 W",
-        "hz": "20~30 Hz",
-        "tip": "MZ6",
-        "note": "모드·Air/Water 미기재"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-22",
-    "sourceId": "22",
-    "title": "Biopsy",
-    "koTitle": "조직 생검 (절제·절개)",
-    "category": "2. Soft Tissue Cutting",
-    "subGroup": "Soft Tissue Cutting",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [
-      "MZ6",
-      "MC3",
-      "MT4"
-    ],
-    "tip": "MZ6 / MC3 / MT4",
-    "power": "2.75 W / 75 Hz",
-    "waterAir": "Air 20% / Water 40%",
-    "summary": "절제·지혈·레이저 밴드 프리셋 제공, 제거한 조직은 반드시 병리검사",
-    "headline": "생검 절제와 지혈을 한 장비로, 병리검사는 원칙대로",
-    "indication": "절제·절개 생검, 병변 제거 (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "조직 긴장",
-        "text": "지혈 겸자로 조직을 긴장시킴"
-      },
-      {
-        "label": "절제 · Rapid Cut",
-        "text": "팁을 조직에서 1 mm 거리에 두고 느린 좌우 운동으로 절제"
-      },
-      {
-        "label": "절제 · Smooth Cut",
-        "text": "S 모드(장펄스 700 µs)는 연조직 전용. 경조직 처치에 사용 금지"
-      },
-      {
-        "label": "지혈",
-        "text": "팁을 표적에서 1~3 mm 띄우고 느린 원형 운동으로 지혈"
-      },
-      {
-        "label": "레이저 밴드",
-        "text": "최저 출력 건조 설정으로 표면 코팅 (구개정판 사용설명서 주석)"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "절제 (Rapid Cut)",
-        "power": "2.75 W",
-        "hz": "75 Hz",
-        "tip": "MZ6",
-        "note": "H mode · Air 20% / Water 40%"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-03",
-    "sourceId": "03",
-    "title": "Gingivectomy",
-    "koTitle": "치은절제술",
-    "category": "2. Soft Tissue Cutting",
-    "subGroup": "Gingivectomy",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [
-      "MZ6",
-      "MGG6",
-      "MZ5",
-      "MT4"
-    ],
-    "tip": "MZ6 / MGG6 / MZ5 / MT4",
-    "power": "3.25 W / 75 Hz",
-    "waterAir": "Air 20% / Water 30%",
-    "summary": "Rapid Cut, Smooth Cut, Tissue Plasty 3단계 프리셋으로 치은 절제",
-    "headline": "치은절제를 속도·절단면·마무리 세 단계로 선택합니다",
-    "indication": "치은절제술, 치은 과증식 감소, 치은 절개·절제 (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "절제 · Rapid Cut",
-        "text": "팁을 연조직 표면에서 1 mm 위치에 둠"
-      },
-      {
-        "label": "절제 · Smooth Cut",
-        "text": "S 모드(장펄스 700 µs)는 연조직 전용. 경조직 처치에 사용 금지"
-      },
-      {
-        "label": "형태 정리 · Tissue Plasty",
-        "text": "저출력으로 최종 윤곽 정리"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "절제 (Rapid Cut)",
-        "power": "3.25 W",
-        "hz": "75 Hz",
-        "tip": "MZ6",
-        "note": "H mode · Air 20% / Water 30%"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-20",
-    "sourceId": "20",
-    "title": "Lingual Frenectomy",
-    "koTitle": "설소대절제술",
-    "category": "2. Soft Tissue Cutting",
-    "subGroup": "Frenectomy",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [
-      "MZ6",
-      "MC3",
-      "MT4"
-    ],
-    "tip": "MZ6 / MC3 / MT4",
-    "power": "2.75 W / 75 Hz",
-    "waterAir": "Air 20% / Water 30%",
-    "summary": "혀를 긴장시키고 겸자 아래에서 절제, 팁을 띄워 지혈하는 설소대 절제",
-    "headline": "설소대 절제도 같은 프리셋 구성으로 진행합니다",
-    "indication": "소대 절제·절개 (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "혀 긴장 · 절제 시작",
-        "text": "혀를 당겨 긴장시키고 지혈 겸자(hemostat) 아래쪽에서 절제 시작"
-      },
-      {
-        "label": "절제 · Smooth Cut",
-        "text": "S 모드(장펄스 700 µs)는 연조직 전용. 경조직 처치에 사용 금지"
-      },
-      {
-        "label": "섬유 해제",
-        "text": "팁을 좌우로 천천히 움직임"
-      },
-      {
-        "label": "지혈",
-        "text": "출혈 부위에서 팁을 1~3 mm 띄우고 느린 원형 운동으로 소작"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "절제 (Rapid Cut)",
-        "power": "2.75 W",
-        "hz": "75 Hz",
-        "tip": "MZ6",
-        "note": "H mode · Air 20% / Water 30%"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-19",
-    "sourceId": "19",
-    "title": "Maxillary Frenectomy",
-    "koTitle": "상순소대절제술",
-    "category": "2. Soft Tissue Cutting",
-    "subGroup": "Frenectomy",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [
-      "MZ6",
-      "MC3",
-      "MT4"
-    ],
-    "tip": "MZ6 / MC3 / MT4",
-    "power": "2.75 W / 75 Hz",
-    "waterAir": "Air 20% / Water 30%",
-    "summary": "상순소대를 절제, 섬유 해제, 지혈 순서로 정리하는 소수술",
-    "headline": "소대 절제를 단계 프리셋으로 표준화합니다",
-    "indication": "소대 절제·절개 (Frenectomy and frenotomy) (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "조직 긴장 · 절제 시작",
-        "text": "입술을 당겨 조직을 긴장시킨 뒤 각화 조직에서 절제 시작"
-      },
-      {
-        "label": "절제 · Smooth Cut",
-        "text": "S 모드(장펄스 700 µs)는 연조직 전용. 경조직 처치에 사용 금지"
-      },
-      {
-        "label": "섬유 해제",
-        "text": "팁을 좌우로 천천히 쓸어 조직 섬유를 해제"
-      },
-      {
-        "label": "지혈",
-        "text": "팁을 표적에서 1~3 mm 떨어뜨리고(defocus) 발사하며 천천히 원형으로 움직여 지혈, 필요 시 반복"
-      },
-      {
-        "label": "레이저 밴드",
-        "text": "최저 출력의 건조(물 OFF) 설정으로 조직 표면을 코팅하는 개념. 통증·지혈 보조 목적으로 사용설명서 주석에 기재 (구개정판 기준)"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "절제 (Rapid Cut)",
-        "power": "2.75 W",
-        "hz": "75 Hz",
-        "tip": "MZ6",
-        "note": "H mode · Air 20% / Water 30%"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-21",
-    "sourceId": "21",
-    "title": "Troughing",
-    "koTitle": "치은 열구 확장 (인상 채득용)",
-    "category": "2. Soft Tissue Cutting",
-    "subGroup": "Soft Tissue Cutting",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [],
-    "tip": "iPlus 프리셋",
-    "power": "장비 프리셋 확인",
-    "waterAir": "장비 화면 기준",
-    "summary": "마진을 따라 팁을 0.5~1.5 mm 거리로 유지하는 치은 열구 확장",
-    "headline": "보철 인상 전 마진 노출을 레이저로 정리합니다",
-    "indication": "보철 인상용 치은 troughing (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "마진 따라 troughing",
-        "text": "지대치 마진을 따라가며 팁을 표적 조직에서 0.5~1.5 mm 거리로 유지"
-      },
-      {
-        "label": "지혈",
-        "text": "출혈 시 팁을 1~3 mm 띄우고 원형 운동으로 처치"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "Troughing",
-        "power": "확인 필요",
-        "hz": "확인 필요",
-        "tip": "확인 필요",
-        "note": "장비 프리셋 화면 값 확인 후 기재"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-17",
-    "sourceId": "17",
-    "title": "Closed Flap Crown Lengthening",
-    "koTitle": "골 치관연장술 · 폐쇄형 (iPlus Osseous Crown Lengthening · Closed)",
-    "category": "3. Soft & Hard Tissue – Definitive Treatment",
-    "subGroup": "Crown Lengthening",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [
-      "MZ6",
-      "MT4",
-      "MC3",
-      "MGG6"
-    ],
-    "tip": "MZ6 / MT4 / MC3 / MGG6",
-    "power": "2.5 W / 75 Hz",
-    "waterAir": "Air 20% / Water 40%",
-    "summary": "판막 없이 연조직과 골을 정리하는 폐쇄형 치관연장, 팁 눈금 깊이 활용",
-    "headline": "폐쇄형 치관연장의 절개·골 성형 단계를 프리셋으로 제공",
-    "indication": "골 치관연장술, 연조직 치관연장술, 골 성형·골 절제 (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "절개선 설정",
-        "text": "절개선을 천천히 그림"
-      },
-      {
-        "label": "도 경사 형성",
-        "text": "팁을 치은에 45도로 두고 경사(bevel) 형성"
-      },
-      {
-        "label": "치은 칼라 제거",
-        "text": "영상에서 치은 칼라를 제거 (사용 기구 자막 미표기)"
-      },
-      {
-        "label": "골 윤곽 수정 · Osseous Recontouring",
-        "text": "팁을 치근면과 평행하게 이동하여 골 조직 수정"
-      },
-      {
-        "label": "최종 골 성형 · Bone Plasty",
-        "text": "최종 성형: 팁을 표면에 90도로 두고 천천히 브러시처럼 이동 (영상 자막)"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "연조직 절제 (Gingivectomy)",
-        "power": "2.5 W",
-        "hz": "75 Hz",
-        "tip": "MZ6",
-        "note": "H mode · Air 20% / Water 40%"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
     "id": "proto-15",
     "sourceId": "15",
+    "lineupId": "advanced-perio",
+    "isPrimary": false,
     "title": "Flap Surgery",
     "koTitle": "판막 수술 (iPlus Pocket Therapy · Open)",
     "category": "3. Soft & Hard Tissue – Definitive Treatment",
@@ -710,16 +770,20 @@
   {
     "id": "proto-27",
     "sourceId": "27",
+    "lineupId": "advanced-perio",
+    "isPrimary": false,
     "title": "Implant Socket Debridement",
     "koTitle": "임플란트 소켓(발치와) debridement",
     "category": "3. Soft & Hard Tissue – Definitive Treatment",
     "subGroup": "Advanced Periodontitis & Peri-implantitis Treatment",
     "model": "Waterlase iPlus",
     "youtubeId": null,
-    "tips": [],
-    "tip": "iPlus 프리셋",
-    "power": "장비 프리셋 확인",
-    "waterAir": "장비 화면 기준",
+    "tips": [
+      "MZ6"
+    ],
+    "tip": "MZ6",
+    "power": "iPlus 본체 기준 적용",
+    "waterAir": "고속 흡입 병행 (공기·물 포집 주의)",
     "summary": "발치와 육아조직 제거, 입구 5 mm 상피 제거, 출혈점 형성 순서의 소켓 처치",
     "headline": "소켓 벽과 평행하게 원형 운동으로 제거하는 순서",
     "indication": "발치와와 치근단 부위 레이저 연조직 소파 (iPlus 사용설명서 §2)",
@@ -748,27 +812,32 @@
     "protocolRows": [
       {
         "step": "소켓 육아조직 제거",
-        "power": "확인 필요",
-        "hz": "확인 필요",
-        "tip": "확인 필요",
-        "note": "장비 프리셋 화면 값 확인 후 기재"
+        "power": "장비 화면 기준",
+        "hz": "장비 화면 기준",
+        "tip": "MZ6",
+        "note": "전용 프리셋 미지정 · 연조직/골 처치 프리셋 및 환자 반응 기준 조정 (9mm·14mm 팁 권장)"
       }
     ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+    "protocolNote": "발치와 전용 고정 프리셋이 별도 지정되어 있지 않아 iPlus 본체 화면의 연조직·골 처치 기준과 고속 흡입 원칙(§5)을 따릅니다."
   },
   {
     "id": "proto-26",
     "sourceId": "26",
+    "lineupId": "advanced-perio",
+    "isPrimary": false,
     "title": "Implant Uncovering",
     "koTitle": "임플란트 2차 수술 (Implant Recovery)",
     "category": "3. Soft & Hard Tissue – Definitive Treatment",
     "subGroup": "Advanced Periodontitis & Peri-implantitis Treatment",
     "model": "Waterlase iPlus",
     "youtubeId": null,
-    "tips": [],
-    "tip": "iPlus 프리셋",
-    "power": "장비 프리셋 확인",
-    "waterAir": "장비 화면 기준",
+    "tips": [
+      "MZ5",
+      "MZ6"
+    ],
+    "tip": "MZ5 / MZ6",
+    "power": "2.0W - 3.0W / 25Hz - 50Hz",
+    "waterAir": "Water 10% - 80% / Air 10% - 70%",
     "summary": "수술 가이드로 위치를 잡고 레이저로 연조직을 열어 임플란트를 노출하는 2차 수술",
     "headline": "2차 수술의 절개·노출·경사 형성을 한 장비로",
     "indication": "임플란트 노출(Implant recovery) (iPlus 사용설명서 §2)",
@@ -796,72 +865,34 @@
     ],
     "protocolRows": [
       {
-        "step": "Implant Recovery",
-        "power": "확인 필요",
-        "hz": "확인 필요",
-        "tip": "확인 필요",
-        "note": "장비 프리셋 화면 값 확인 후 기재"
-      }
-    ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
-  },
-  {
-    "id": "proto-18",
-    "sourceId": "18",
-    "title": "Open Flap Crown Lengthening",
-    "koTitle": "골 치관연장술 · 개방형 (iPlus Osseous Crown Lengthening · Open)",
-    "category": "3. Soft & Hard Tissue – Definitive Treatment",
-    "subGroup": "Crown Lengthening",
-    "model": "Waterlase iPlus",
-    "youtubeId": null,
-    "tips": [
-      "MZ6",
-      "MT4",
-      "MC3",
-      "MGG6"
-    ],
-    "tip": "MZ6 / MT4 / MC3 / MGG6",
-    "power": "2.5 W / 50 Hz",
-    "waterAir": "Air 20% / Water 40%",
-    "summary": "절개, 판막 거상, 골 능선 처치, 복위·봉합까지 순서화한 개방형 치관연장",
-    "headline": "개방형 치관연장의 전 과정을 영상으로 확인",
-    "indication": "골 치관연장술, 판막 형성, 골 성형·골 절제 (iPlus 사용설명서 §2)",
-    "points": [
-      {
-        "label": "절개선 설정 · 치은 절제",
-        "text": "절개선을 천천히 그림"
+        "step": "Incision (절개)",
+        "power": "2.0 W",
+        "hz": "40 Hz",
+        "tip": "MZ5",
+        "note": "H mode · Water 30% / Air 20% · iPlus 장비 화면 기준"
       },
       {
-        "label": "판막 형성 · Flap",
-        "text": "판막 거상 시 팁을 골 표면을 따라 쓸어 줌"
-      },
-      {
-        "label": "골 윤곽 수정 · Osseous Recontouring",
-        "text": "팁을 수직에서 측방으로 이동하며 골 능선(crest)을 따라 처치"
-      },
-      {
-        "label": "연조직 성형 · Tissue Plasty",
-        "text": "판막 복위 전 연조직 성형"
-      },
-      {
-        "label": "판막 복위 · 봉합 · 거즈 압박",
-        "text": "판막 복위, 봉합, 거즈 압박"
-      }
-    ],
-    "protocolRows": [
-      {
-        "step": "판막 형성 (Flap)",
-        "power": "2.5 W",
-        "hz": "50 Hz",
+        "step": "Osseous Access (골 제거)",
+        "power": "3.0 W",
+        "hz": "25 Hz",
         "tip": "MZ6",
-        "note": "H mode · Air 20% / Water 40%"
+        "note": "H mode · Water 80% / Air 70% · iPlus 장비 화면 기준"
+      },
+      {
+        "step": "Emergence Profile",
+        "power": "1.5 W",
+        "hz": "50 Hz",
+        "tip": "MZ5",
+        "note": "H mode · Water 10% / Air 10% · iPlus 장비 화면 기준"
       }
     ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+    "protocolNote": "Waterlase iPlus 장비 화면 프리셋(Gold 핸드피스) 기준입니다. 골 처치 시 반드시 물·공기 분사를 유지하세요."
   },
   {
     "id": "proto-16",
     "sourceId": "16",
+    "lineupId": "advanced-perio",
+    "isPrimary": false,
     "title": "Open Flap for Perio Pathology",
     "koTitle": "치주 병변 개방 판막 (iPlus Pocket Therapy · Open)",
     "category": "3. Soft & Hard Tissue – Definitive Treatment",
@@ -916,6 +947,8 @@
   {
     "id": "proto-24",
     "sourceId": "24",
+    "lineupId": "advanced-perio",
+    "isPrimary": false,
     "title": "Open Flap Implant Debridement",
     "koTitle": "임플란트 개방 판막 debridement",
     "category": "3. Soft & Hard Tissue – Definitive Treatment",
@@ -967,114 +1000,206 @@
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
   },
   {
-    "id": "proto-29",
-    "sourceId": "29",
-    "title": "Class III",
-    "koTitle": "3급 와동",
+    "id": "proto-04",
+    "sourceId": "04",
+    "lineupId": "esthetic-soft",
+    "isPrimary": true,
+    "title": "Gingivoplasty",
+    "koTitle": "치은성형술",
     "category": "4. Esthetics",
-    "subGroup": "Class V Restoration",
+    "subGroup": "Esthetic Soft Tissue Management",
     "model": "Waterlase iPlus",
     "youtubeId": null,
     "tips": [
       "MZ6",
-      "MZ8",
+      "MGG6",
       "MZ5",
-      "MGG6"
+      "MT4"
     ],
-    "tip": "MZ6 / MZ8 / MZ5 / MGG6",
-    "power": "2.5 W / 15 Hz",
-    "waterAir": "Air 60% / Water 40%",
-    "summary": "변연 bevel을 먼저 만들고 우식을 제거하는 3급 와동 형성 순서",
-    "headline": "와동 형성과 본딩 표면 준비를 단계 프리셋으로",
-    "indication": "Class I~V 와동 형성, 우식 제거, 경조직 표면 거칠기·에칭 (iPlus 사용설명서 §2)",
+    "tip": "MZ6 / MGG6 / MZ5 / MT4",
+    "power": "2.25 W / 50 Hz",
+    "waterAir": "Air 10% / Water 10%",
+    "summary": "팁을 약 1 mm, 90도로 두고 브러시 모션으로 치은 형태 정리",
+    "headline": "저출력 Tissue Plasty로 치은 윤곽을 다듬습니다",
+    "indication": "치은성형술, 치은 절개·절제, 치은 과증식 감소 (iPlus 사용설명서 §2)",
     "points": [
       {
-        "label": "변연 bevel 형성 → 우식 제거",
-        "text": "먼저 변연(peripheral) bevel을 만들고 이후 우식 제거 (영상 자막)"
+        "label": "대량 제거",
+        "text": "연조직은 팁을 조직에서 약 1~2 mm 거리에 두고 천천히 이동. 절개는 발사 직후 보임"
       },
       {
-        "label": "표면 확인",
-        "text": "표면의 매끄러움과 경도 확인"
-      },
-      {
-        "label": "본딩 표면 준비",
-        "text": "표면을 쓸어 미세 잔사와 스미어층을 제거하고 본딩 표면 준비"
+        "label": "형태 정리 · Tissue Plasty",
+        "text": "팁을 약 1 mm 거리에서 90도로 유지"
       }
     ],
     "protocolRows": [
       {
-        "step": "와동 형성 (ComfortPrep)",
-        "power": "2.5 W",
-        "hz": "15 Hz",
-        "tip": "MZ6",
-        "note": "H mode · Air 60% / Water 40%"
-      },
-      {
-        "step": "본딩 표면 준비 (BondPrep)",
-        "power": "2.5 W",
+        "step": "형태 정리 (Tissue Plasty)",
+        "power": "2.25 W",
         "hz": "50 Hz",
         "tip": "MZ6",
-        "note": "H mode · Air 60% / Water 40%"
+        "note": "H mode · Air 10% / Water 10%"
       }
     ],
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
   },
   {
-    "id": "proto-30",
-    "sourceId": "30",
-    "title": "Class IV",
-    "koTitle": "4급 와동",
+    "id": "proto-depigmentation",
+    "sourceId": "ref-gingdep",
+    "lineupId": "esthetic-soft",
+    "isPrimary": false,
+    "title": "Gingival Depigmentation",
+    "koTitle": "치은 색소 제거술 (멜라닌 착색)",
     "category": "4. Esthetics",
-    "subGroup": "Class V Restoration",
+    "subGroup": "Esthetic Soft Tissue Management",
     "model": "Waterlase iPlus",
     "youtubeId": null,
     "tips": [
-      "MZ6",
-      "MZ8",
-      "MZ5",
-      "MGG6"
+      "MZ6"
     ],
-    "tip": "MZ6 / MZ8 / MZ5 / MGG6",
-    "power": "2.5 W / 15 Hz",
-    "waterAir": "Air 60% / Water 40%",
-    "summary": "협측·설측 bevel을 먼저 만드는 4급 와동 형성 순서",
-    "headline": "4급 와동의 bevel 형성 순서를 영상으로 확인",
-    "indication": "Class I~V 와동 형성, 우식 제거, 경조직 표면 거칠기·에칭 (iPlus 사용설명서 §2)",
+    "tip": "MZ6",
+    "power": "1.5W / 30Hz",
+    "waterAir": "Water 50% / Air 40%",
+    "summary": "표층 상피의 멜라닌 색소 침착 부위를 저출력·냉각 분사 하에 균일하게 박리하는 심미 연조직 프로토콜.",
+    "headline": "저출력 냉각 분사로 치은 표층 멜라닌 색소를 균일하게 정리합니다",
+    "indication": "치은 연조직 표층 제거 및 심미 치은 관리 (iPlus 장비 화면 프리셋)",
     "points": [
       {
-        "label": "협측·설측 bevel 형성",
-        "text": "먼저 협측과 설측 bevel을 만들고 계속 bevel을 발전시킴 (영상 자막)"
+        "label": "Step 1 · 색소 범위 평가",
+        "text": "착색 범위와 치은 두께를 확인하고 표층 상피만 얕게 처치하도록 계획합니다."
       },
       {
-        "label": "표면 확인",
-        "text": "표면의 매끄러움과 경도 확인"
+        "label": "Step 2 · 표층 균일 조사",
+        "text": "MZ6 팁으로 충분한 물·공기 분사(Water 50% / Air 40%)를 유지하며 브러시 모션으로 표층 색소를 제거합니다."
       },
       {
-        "label": "본딩 표면 준비",
-        "text": "표면을 쓸어 미세 잔사와 스미어층을 제거하고 본딩 표면 준비"
+        "label": "Step 3 · 잔존 색소 확인",
+        "text": "거즈로 부드럽게 닦아내며 균일한 제거 여부를 확인하고 과도한 심부 조사를 피합니다."
       }
     ],
     "protocolRows": [
       {
-        "step": "와동 형성 (ComfortPrep)",
-        "power": "2.5 W",
-        "hz": "15 Hz",
+        "step": "Gingival Depigmentation",
+        "power": "1.5 W",
+        "hz": "30 Hz",
         "tip": "MZ6",
-        "note": "H mode · Air 60% / Water 40%"
+        "note": "H mode · Water 50% / Air 40% · iPlus 장비 화면 기준"
+      }
+    ],
+    "protocolNote": "Waterlase iPlus 장비 화면 프리셋(Gold 핸드피스) 기준입니다. 재착색 여부나 심미 결과 기간은 개인차가 있어 단정하지 않습니다."
+  },
+  {
+    "id": "proto-09",
+    "sourceId": "09",
+    "lineupId": "crown-veneer",
+    "isPrimary": true,
+    "title": "Veneer Removal",
+    "koTitle": "비니어 제거 원리 애니메이션",
+    "category": "4. Esthetics",
+    "subGroup": "Crown / Veneer Removal",
+    "model": "Waterlase iPlus / Express",
+    "youtubeId": "0zoU_VVlFcg",
+    "tips": [
+      "MZ6",
+      "MZ10"
+    ],
+    "tip": "MZ6 / MZ10",
+    "power": "3.5W / 20Hz (3.0~5.0W)",
+    "waterAir": "Water 50% / Air 50%",
+    "summary": "레이저가 도재를 통과해 하부 접착 시멘트에 작용하는 비니어 제거 원리를 애니메이션으로 설명",
+    "headline": "버로 갈아내지 않고 접착층에 작용하는 비니어 제거 원리",
+    "indication": "도재·세라믹 보철물(비니어·크라운) 제거. 금속·PFM 제외 (Express 사용설명서)",
+    "points": [
+      {
+        "label": "원리 · 조사 준비",
+        "text": "레이저 에너지가 도재를 통과해 비니어 아래 접착 시멘트에 작용하도록 조사 (영상 장면 판독, 자막 없음)"
       },
       {
-        "step": "본딩 표면 준비 (BondPrep)",
-        "power": "2.5 W",
-        "hz": "50 Hz",
-        "tip": "MZ6",
-        "note": "H mode · Air 60% / Water 40%"
+        "label": "조사 순서",
+        "text": "보철물 표면의 가장자리(margin)를 먼저 처치하고 이후 중앙을 스캐닝 방식으로 처치"
+      },
+      {
+        "label": "탈락 확인",
+        "text": "비니어 최대 권장 시간은 1분. 초과하지 않음"
+      },
+      {
+        "label": "임상 조사 흐름",
+        "text": "실제 구강에서 핸드피스를 비니어 표면에 두고 조사하며 흡입·견인을 병행하는 장면 (영상 장면 판독, 영상 내 문구는 \"도재·세라믹 크라운과 비니어 대상\"과 Dr. Patrick Broome 제공 표기)"
+      },
+      {
+        "label": "탈락 확인 · 제거 후 평가",
+        "text": "제거 후 치질과 보철물의 파절·크랙·표면 상태를 확인하고 재접착 또는 재수복을 판단"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "비니어 제거",
+        "power": "3.0~5.0 W",
+        "hz": "20 Hz",
+        "tip": "MZ10",
+        "note": "사내 임상가이드 원본 · 제조사 공식 수치 확인 필요"
       }
     ],
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
+    "id": "crown-removal",
+    "sourceId": "hub-crown",
+    "lineupId": "crown-veneer",
+    "isPrimary": false,
+    "title": "Crown Removal",
+    "koTitle": "크라운 제거술 (도재·세라믹)",
+    "category": "4. Esthetics",
+    "subGroup": "Crown / Veneer Removal",
+    "model": "Waterlase iPlus",
+    "youtubeId": "UXMpwJBNNNA",
+    "tips": [
+      "MZ10",
+      "MZ6"
+    ],
+    "tip": "MZ10 / MZ6",
+    "power": "4.0W - 4.5W / 20Hz",
+    "waterAir": "Water 50% / Air 50%",
+    "summary": "도재·세라믹 크라운을 버로 갈아내지 않고 접착 시멘트층에 작용해 비침습 탈락을 유도하는 프로토콜.",
+    "headline": "버 절삭 없이 지대치 손상을 줄이는 도재·세라믹 크라운 제거",
+    "indication": "도재·세라믹 보철물(크라운·비니어) 제거. 금속·PFM 제외 (Express 사용설명서)",
+    "points": [
+      {
+        "label": "Step 1 · 적응증 확인",
+        "text": "전부도재관·세라믹 크라운만 대상이며 금속 또는 PFM(도재 용착 금속) 크라운에는 사용하지 않습니다."
+      },
+      {
+        "label": "Step 2 · 마진·전면 스캐닝 조사",
+        "text": "협측 → 교합면·인접면·마진 순으로 고르게 스캐닝 조사해 접착 시멘트를 약화시킵니다 (크라운 최대 권장 시간 5분 이내)."
+      },
+      {
+        "label": "Step 3 · 탈락 및 평가",
+        "text": "리무버로 안전하게 탈락을 확인하며, 권장 시간 내 미탈락하거나 밝은 빛이 번쩍이면 즉시 중단하고 기계적 제거로 전환합니다."
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "Crown Removal (iPlus 화면)",
+        "power": "4.0 W",
+        "hz": "20 Hz",
+        "tip": "MZ10",
+        "note": "H mode · Water 50% / Air 50% · iPlus 장비 화면 기준 (최대 5분 이내)"
+      },
+      {
+        "step": "Crown Removal (임상 영상 참고)",
+        "power": "4.5 W",
+        "hz": "20 Hz",
+        "tip": "MZ6",
+        "note": "Water 50% / Air 50% · 보철 두께·재료에 따라 장비 화면 기준 조정"
+      }
+    ],
+    "protocolNote": "금속 또는 PFM 크라운에는 사용 금지이며, 최대 권장 처치 시간(크라운 5분)을 초과하면 치수 과열 위험이 있습니다."
   },
   {
     "id": "proto-28",
     "sourceId": "28",
+    "lineupId": "class-v",
+    "isPrimary": true,
     "title": "Class V",
     "koTitle": "5급 와동 (치은연하 우식 포함)",
     "category": "4. Esthetics",
@@ -1130,8 +1255,120 @@
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
   },
   {
+    "id": "proto-29",
+    "sourceId": "29",
+    "lineupId": "class-v",
+    "isPrimary": false,
+    "title": "Class III",
+    "koTitle": "3급 와동",
+    "category": "4. Esthetics",
+    "subGroup": "Class V Restoration",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6",
+      "MZ8",
+      "MZ5",
+      "MGG6"
+    ],
+    "tip": "MZ6 / MZ8 / MZ5 / MGG6",
+    "power": "2.5 W / 15 Hz",
+    "waterAir": "Air 60% / Water 40%",
+    "summary": "변연 bevel을 먼저 만들고 우식을 제거하는 3급 와동 형성 순서",
+    "headline": "와동 형성과 본딩 표면 준비를 단계 프리셋으로",
+    "indication": "Class I~V 와동 형성, 우식 제거, 경조직 표면 거칠기·에칭 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "변연 bevel 형성 → 우식 제거",
+        "text": "먼저 변연(peripheral) bevel을 만들고 이후 우식 제거 (영상 자막)"
+      },
+      {
+        "label": "표면 확인",
+        "text": "표면의 매끄러움과 경도 확인"
+      },
+      {
+        "label": "본딩 표면 준비",
+        "text": "표면을 쓸어 미세 잔사와 스미어층을 제거하고 본딩 표면 준비"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "와동 형성 (ComfortPrep)",
+        "power": "2.5 W",
+        "hz": "15 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 60% / Water 40%"
+      },
+      {
+        "step": "본딩 표면 준비 (BondPrep)",
+        "power": "2.5 W",
+        "hz": "50 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 60% / Water 40%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
+    "id": "proto-30",
+    "sourceId": "30",
+    "lineupId": "class-v",
+    "isPrimary": false,
+    "title": "Class IV",
+    "koTitle": "4급 와동",
+    "category": "4. Esthetics",
+    "subGroup": "Class V Restoration",
+    "model": "Waterlase iPlus",
+    "youtubeId": null,
+    "tips": [
+      "MZ6",
+      "MZ8",
+      "MZ5",
+      "MGG6"
+    ],
+    "tip": "MZ6 / MZ8 / MZ5 / MGG6",
+    "power": "2.5 W / 15 Hz",
+    "waterAir": "Air 60% / Water 40%",
+    "summary": "협측·설측 bevel을 먼저 만드는 4급 와동 형성 순서",
+    "headline": "4급 와동의 bevel 형성 순서를 영상으로 확인",
+    "indication": "Class I~V 와동 형성, 우식 제거, 경조직 표면 거칠기·에칭 (iPlus 사용설명서 §2)",
+    "points": [
+      {
+        "label": "협측·설측 bevel 형성",
+        "text": "먼저 협측과 설측 bevel을 만들고 계속 bevel을 발전시킴 (영상 자막)"
+      },
+      {
+        "label": "표면 확인",
+        "text": "표면의 매끄러움과 경도 확인"
+      },
+      {
+        "label": "본딩 표면 준비",
+        "text": "표면을 쓸어 미세 잔사와 스미어층을 제거하고 본딩 표면 준비"
+      }
+    ],
+    "protocolRows": [
+      {
+        "step": "와동 형성 (ComfortPrep)",
+        "power": "2.5 W",
+        "hz": "15 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 60% / Water 40%"
+      },
+      {
+        "step": "본딩 표면 준비 (BondPrep)",
+        "power": "2.5 W",
+        "hz": "50 Hz",
+        "tip": "MZ6",
+        "note": "H mode · Air 60% / Water 40%"
+      }
+    ],
+    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+  },
+  {
     "id": "proto-31",
     "sourceId": "31",
+    "lineupId": "class-v",
+    "isPrimary": false,
     "title": "Deciduous Class I",
     "koTitle": "유치 1급 와동",
     "category": "4. Esthetics",
@@ -1182,43 +1419,54 @@
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
   },
   {
-    "id": "proto-04",
-    "sourceId": "04",
-    "title": "Gingivoplasty",
-    "koTitle": "치은성형술",
-    "category": "4. Esthetics",
-    "subGroup": "Esthetic Soft Tissue Management",
+    "id": "proto-05",
+    "sourceId": "05",
+    "lineupId": "root-canal",
+    "isPrimary": true,
+    "title": "Root Canal Cleaning & Disinfection",
+    "koTitle": "근관 세척·소독 (RFT 팁)",
+    "category": "5. Endodontics",
+    "subGroup": "Root Canal Disinfection",
     "model": "Waterlase iPlus",
     "youtubeId": null,
     "tips": [
-      "MZ6",
-      "MGG6",
-      "MZ5",
-      "MT4"
+      "RFT2",
+      "RFT3"
     ],
-    "tip": "MZ6 / MGG6 / MZ5 / MT4",
-    "power": "2.25 W / 50 Hz",
-    "waterAir": "Air 10% / Water 10%",
-    "summary": "팁을 약 1 mm, 90도로 두고 브러시 모션으로 치은 형태 정리",
-    "headline": "저출력 Tissue Plasty로 치은 윤곽을 다듬습니다",
-    "indication": "치은성형술, 치은 절개·절제, 치은 과증식 감소 (iPlus 사용설명서 §2)",
+    "tip": "RFT2 / RFT3",
+    "power": "1.25 W / 50 Hz",
+    "waterAir": "Air 35% / Water 25%",
+    "summary": "방사형 팁(RFT)을 근관에 넣고 빼면서 조사하는 근관 세척·소독 단계",
+    "headline": "기존 근관 형성은 그대로, 세척·소독 단계만 더합니다",
+    "indication": "근관 확대·세정(debridement), 근관 소독 (iPlus 사용설명서 §2)",
     "points": [
       {
-        "label": "대량 제거",
-        "text": "연조직은 팁을 조직에서 약 1~2 mm 거리에 두고 천천히 이동. 절개는 발사 직후 보임"
+        "label": "근관 기구 조작",
+        "text": "기구로 근관 형성 후 레이저 단계 진행 (영상 자막, 사용 기법 표기는 판독 불가)"
       },
       {
-        "label": "형태 정리 · Tissue Plasty",
-        "text": "팁을 약 1 mm 거리에서 90도로 유지"
+        "label": "세척 · Clean & Shape",
+        "text": "기구 조작 후 젖은 근관에서 팁을 작업장 1 mm 앞에 위치"
+      },
+      {
+        "label": "소독 · Disinfection",
+        "text": "세척 후 남은 세균을 상아세관 안에서 제거하는 단계로 설명. 팁을 작업장 1 mm 앞에 삽입해 원형으로 초당 1 mm로 이동"
       }
     ],
     "protocolRows": [
       {
-        "step": "형태 정리 (Tissue Plasty)",
-        "power": "2.25 W",
+        "step": "세척 (Clean & Shape)",
+        "power": "1.25 W",
         "hz": "50 Hz",
-        "tip": "MZ6",
-        "note": "H mode · Air 10% / Water 10%"
+        "tip": "RFT2",
+        "note": "H mode · Air 35% / Water 25%"
+      },
+      {
+        "step": "소독 (Disinfection)",
+        "power": "0.75 W",
+        "hz": "20 Hz",
+        "tip": "RFT2",
+        "note": "H mode · Air 10% / Water OFF"
       }
     ],
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
@@ -1226,10 +1474,12 @@
   {
     "id": "proto-35",
     "sourceId": "35",
+    "lineupId": "root-canal",
+    "isPrimary": false,
     "title": "Deciduous Pulpotomy",
     "koTitle": "유치 치수 절단술",
     "category": "5. Endodontics",
-    "subGroup": "Endodontics",
+    "subGroup": "Root Canal Disinfection",
     "model": "Waterlase iPlus",
     "youtubeId": null,
     "tips": [
@@ -1270,10 +1520,12 @@
   {
     "id": "proto-33",
     "sourceId": "33",
+    "lineupId": "root-canal",
+    "isPrimary": false,
     "title": "Pulpotomy",
     "koTitle": "치수 절단술 (미성숙 영구 대구치 부분 치수 절단 포함)",
     "category": "5. Endodontics",
-    "subGroup": "Endodontics",
+    "subGroup": "Root Canal Disinfection",
     "model": "Waterlase iPlus",
     "youtubeId": null,
     "tips": [
@@ -1316,6 +1568,8 @@
   {
     "id": "proto-06",
     "sourceId": "06",
+    "lineupId": "root-canal",
+    "isPrimary": false,
     "title": "RAPID Endo",
     "koTitle": "Radial APical Irrigation & Disinfection 프로토콜",
     "category": "5. Endodontics",
@@ -1372,54 +1626,74 @@
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
   },
   {
-    "id": "proto-05",
-    "sourceId": "05",
-    "title": "Root Canal Cleaning & Disinfection",
-    "koTitle": "근관 세척·소독 (RFT 팁)",
+    "id": "proto-apicoectomy",
+    "sourceId": "ref-apico",
+    "lineupId": "apicoectomy",
+    "isPrimary": true,
+    "title": "Apicoectomy",
+    "koTitle": "치근단절제술",
     "category": "5. Endodontics",
-    "subGroup": "Root Canal Disinfection",
+    "subGroup": "Apicoectomy",
     "model": "Waterlase iPlus",
     "youtubeId": null,
     "tips": [
-      "RFT2",
-      "RFT3"
+      "MT4",
+      "MZ8"
     ],
-    "tip": "RFT2 / RFT3",
-    "power": "1.25 W / 50 Hz",
-    "waterAir": "Air 35% / Water 25%",
-    "summary": "방사형 팁(RFT)을 근관에 넣고 빼면서 조사하는 근관 세척·소독 단계",
-    "headline": "기존 근관 형성은 그대로, 세척·소독 단계만 더합니다",
-    "indication": "근관 확대·세정(debridement), 근관 소독 (iPlus 사용설명서 §2)",
+    "tip": "MT4 / MZ8",
+    "power": "2.5W - 8.5W / 20Hz - 100Hz",
+    "waterAir": "Water 20% - 80% / Air 20% - 70%",
+    "summary": "판막 절개, 치근단 접근 골창 형성, 치근단 절제, 병소 소파까지 4단계 프리셋으로 진행하는 치근단 수술 프로토콜.",
+    "headline": "판막 절개부터 골창 형성·치근단 절제·소파까지 4단계 프리셋으로 연결",
+    "indication": "치근단 접근용 골창(window) 형성, 치근단 절제술(Apicoectomy), 역충전을 위한 치근단 형성 (iPlus 사용설명서 §2)",
     "points": [
       {
-        "label": "근관 기구 조작",
-        "text": "기구로 근관 형성 후 레이저 단계 진행 (영상 자막, 사용 기법 표기는 판독 불가)"
+        "label": "Step 1 · Flap (판막 절개)",
+        "text": "MT4 팁(2.5 W / 20 Hz)으로 치근단 접근을 위한 점막골막 판막을 절개·거상합니다."
       },
       {
-        "label": "세척 · Clean & Shape",
-        "text": "기구 조작 후 젖은 근관에서 팁을 작업장 1 mm 앞에 위치"
+        "label": "Step 2 · Osseous Access (골창 형성)",
+        "text": "MZ8 팁(4.5 W / 25 Hz · Water 80% / Air 70%)으로 충분한 냉각 하에 치근단 병소 접근 골창을 형성합니다."
       },
       {
-        "label": "소독 · Disinfection",
-        "text": "세척 후 남은 세균을 상아세관 안에서 제거하는 단계로 설명. 팁을 작업장 1 mm 앞에 삽입해 원형으로 초당 1 mm로 이동"
+        "label": "Step 3 · Root Amputation (치근단 절제)",
+        "text": "MZ8 팁(8.5 W / 25 Hz · Water 80% / Air 70%)으로 치근단 말단부를 절제합니다."
+      },
+      {
+        "label": "Step 4 · Debridement (병소 소파)",
+        "text": "MZ8 팁(3.75 W / 100 Hz · Water 50% / Air 20%)으로 치근단 병소 및 잔여 육아조직을 정리합니다."
       }
     ],
     "protocolRows": [
       {
-        "step": "세척 (Clean & Shape)",
-        "power": "1.25 W",
-        "hz": "50 Hz",
-        "tip": "RFT2",
-        "note": "H mode · Air 35% / Water 25%"
+        "step": "1. Flap (판막)",
+        "power": "2.5 W",
+        "hz": "20 Hz",
+        "tip": "MT4",
+        "note": "H mode · Water 20% / Air 40% · iPlus 장비 화면 기준"
       },
       {
-        "step": "소독 (Disinfection)",
-        "power": "0.75 W",
-        "hz": "20 Hz",
-        "tip": "RFT2",
-        "note": "H mode · Air 10% / Water OFF"
+        "step": "2. Osseous Access (골 접근)",
+        "power": "4.5 W",
+        "hz": "25 Hz",
+        "tip": "MZ8",
+        "note": "H mode · Water 80% / Air 70% · iPlus 장비 화면 기준"
+      },
+      {
+        "step": "3. Root Amputation (치근단 절제)",
+        "power": "8.5 W",
+        "hz": "25 Hz",
+        "tip": "MZ8",
+        "note": "H mode · Water 80% / Air 70% · iPlus 장비 화면 기준"
+      },
+      {
+        "step": "4. Debridement (병소 소파)",
+        "power": "3.75 W",
+        "hz": "100 Hz",
+        "tip": "MZ8",
+        "note": "H mode · Water 50% / Air 20% · iPlus 장비 화면 기준"
       }
     ],
-    "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요."
+    "protocolNote": "Waterlase iPlus 장비 화면 프리셋(Gold 핸드피스) 기준입니다. 골·치근 처치 시 반드시 충분한 물·공기 분사를 유지하세요."
   }
 ]

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:offline": "node scripts/build-offline.mjs",
+    "cache:tips": "node scripts/cache-tip-images.mjs",
     "extract": "node scripts/extract-data.mjs",
     "lint": "eslint .",
     "preview": "vite preview"

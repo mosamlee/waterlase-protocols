@@ -1,0 +1,74 @@
+[
+  {
+    "id": "scaling",
+    "category": "1. Hygiene Care – Inflammation Control",
+    "title": "Scaling",
+    "ko": "초음파 병행 레이저 치석·바이오필름 보조"
+  },
+  {
+    "id": "initial-perio",
+    "category": "1. Hygiene Care – Inflammation Control",
+    "title": "Initial Periodontal & Peri-implant Treatment",
+    "ko": "초기 치주·임플란트 주위 염증 조절"
+  },
+  {
+    "id": "gingivectomy",
+    "category": "2. Soft Tissue Cutting",
+    "title": "Gingivectomy",
+    "ko": "치은절제 · 열구확장 · 조직생검"
+  },
+  {
+    "id": "frenectomy",
+    "category": "2. Soft Tissue Cutting",
+    "title": "Frenectomy",
+    "ko": "상순·설소대 절제술"
+  },
+  {
+    "id": "fibroma",
+    "category": "2. Soft Tissue Cutting",
+    "title": "Fibroma Removal",
+    "ko": "섬유종 제거술"
+  },
+  {
+    "id": "crown-lengthening",
+    "category": "3. Soft & Hard Tissue – Definitive Treatment",
+    "title": "Crown Lengthening",
+    "ko": "폐쇄형·개방형 골 치관연장술"
+  },
+  {
+    "id": "advanced-perio",
+    "category": "3. Soft & Hard Tissue – Definitive Treatment",
+    "title": "Advanced Periodontitis & Peri-implantitis Treatment",
+    "ko": "중등도·중증 치주염 및 임플란트 주위염 처치"
+  },
+  {
+    "id": "esthetic-soft",
+    "category": "4. Esthetics",
+    "title": "Esthetic Soft Tissue Management",
+    "ko": "심미 치은성형 · 치은 색소 제거"
+  },
+  {
+    "id": "crown-veneer",
+    "category": "4. Esthetics",
+    "title": "Crown / Veneer Removal",
+    "ko": "도재·세라믹 크라운 및 비니어 제거"
+  },
+  {
+    "id": "class-v",
+    "category": "4. Esthetics",
+    "title": "Class V Restoration",
+    "ko": "5급 치경부 및 전치·유치 와동 수복"
+  },
+  {
+    "id": "root-canal",
+    "category": "5. Endodontics",
+    "title": "Root Canal Disinfection",
+    "ko": "근관 세척·소독 및 치수 처치"
+  },
+  {
+    "id": "apicoectomy",
+    "category": "5. Endodontics",
+    "title": "Apicoectomy",
+    "ko": "치근단절제술"
+  }
+]
