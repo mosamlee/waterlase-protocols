@@ -59,10 +59,10 @@ const MAPPING = {
   '21': { lineupId: 'gingivectomy', isPrimary: false },
   '22': { lineupId: 'gingivectomy', isPrimary: false },
 
-  '19': { lineupId: 'frenectomy', isPrimary: true },
+  '19': { lineupId: 'frenectomy', isPrimary: true, youtubeId: 'XuY8D5jgVl0' },
   '20': { lineupId: 'frenectomy', isPrimary: false },
 
-  '17': { lineupId: 'crown-lengthening', isPrimary: true },
+  '17': { lineupId: 'crown-lengthening', isPrimary: true, youtubeId: 'Io2QaK-dWy0' },
   '18': { lineupId: 'crown-lengthening', isPrimary: false },
 
   '23': { lineupId: 'advanced-perio', isPrimary: true, title: 'Peri-Implantitis (REPAIR Implant)', youtubeId: 'oaY5PYkLFf8', model: 'Waterlase iPlus' },
@@ -80,7 +80,7 @@ const MAPPING = {
   '30': { lineupId: 'class-v', isPrimary: false },
   '31': { lineupId: 'class-v', isPrimary: false },
 
-  '05': { lineupId: 'root-canal', isPrimary: true },
+  '05': { lineupId: 'root-canal', isPrimary: true, youtubeId: 'MFjiROrdFJw' },
   '06': { lineupId: 'root-canal', isPrimary: false },
   '33': { lineupId: 'root-canal', isPrimary: false },
   '35': { lineupId: 'root-canal', isPrimary: false },

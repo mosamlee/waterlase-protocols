@@ -1,0 +1,90 @@
+[
+  {
+    "id": "guide-iplus-ko",
+    "group": "user_guide",
+    "title": "Waterlase iPlus 사용 가이드",
+    "subtitle": "장비 설치 · 핸드피스/팁 체결 · 증류수 보충 · 프리셋 및 유지관리 (국문)",
+    "model": "Waterlase iPlus",
+    "lang": "국문",
+    "duration": "5:58",
+    "youtubeId": "Q97CVdzCybo",
+    "hidden": false
+  },
+  {
+    "id": "guide-md-ko",
+    "group": "user_guide",
+    "title": "Waterlase MD 사용 가이드",
+    "subtitle": "Waterlase MD 조작법 및 시술 전후 관리 가이드 (국문)",
+    "model": "Waterlase MD",
+    "lang": "국문",
+    "duration": "6:14",
+    "youtubeId": "eyQmPfO9JLw",
+    "hidden": false
+  },
+  {
+    "id": "guide-iplus-en",
+    "group": "user_guide",
+    "title": "Waterlase iPlus User Guide",
+    "subtitle": "Waterlase iPlus Official Equipment Setup & Maintenance Guide (English)",
+    "model": "Waterlase iPlus",
+    "lang": "영문",
+    "duration": "5:58",
+    "youtubeId": "3lfQQEioOr0",
+    "hidden": false
+  },
+  {
+    "id": "guide-md-ko-v2",
+    "group": "user_guide",
+    "title": "Waterlase MD 사용자 가이드",
+    "subtitle": "Waterlase MD 사용자 가이드 (6:14 · 필요 시 관리자 모드에서 숨김 전환 가능)",
+    "model": "Waterlase MD",
+    "lang": "국문",
+    "duration": "6:14",
+    "youtubeId": "bP3pHKFx2Vk",
+    "hidden": false
+  },
+  {
+    "id": "interview-seo",
+    "group": "interview",
+    "title": "물방울 레이저 유저 인터뷰 - 서종진 원장 (더밸런스치과)",
+    "subtitle": "실제 임상 적용 경험 및 환자 반응 유저 인터뷰",
+    "model": "Waterlase",
+    "lang": "국문",
+    "duration": "2:49",
+    "youtubeId": "U2sqOkC27As",
+    "hidden": false
+  },
+  {
+    "id": "interview-park",
+    "group": "interview",
+    "title": "물방울 레이저 유저 인터뷰 - 박정현 원장 (보아치과)",
+    "subtitle": "실제 임상 적용 경험 및 환자 반응 유저 인터뷰",
+    "model": "Waterlase",
+    "lang": "국문",
+    "duration": "4:05",
+    "youtubeId": "jcdpdv061-0",
+    "hidden": false
+  },
+  {
+    "id": "interview-choi",
+    "group": "interview",
+    "title": "물방울 레이저 유저 인터뷰 - 최동주 원장 (라이프치과)",
+    "subtitle": "실제 임상 적용 경험 및 환자 반응 유저 인터뷰",
+    "model": "Waterlase",
+    "lang": "국문",
+    "duration": "2:58",
+    "youtubeId": "Przk_TriQPg",
+    "hidden": false
+  },
+  {
+    "id": "interview-kim",
+    "group": "interview",
+    "title": "물방울 레이저 유저 인터뷰 - 김정혜 교수 (삼성서울병원)",
+    "subtitle": "대학병원 치주 임상 관점의 Waterlase 활용 인터뷰",
+    "model": "Waterlase",
+    "lang": "국문",
+    "duration": "3:16",
+    "youtubeId": "FSXQtM9yhgs",
+    "hidden": false
+  }
+]
