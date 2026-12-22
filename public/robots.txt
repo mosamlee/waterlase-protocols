@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /sales
+Disallow: /admin
+Disallow: /api/
