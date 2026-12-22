@@ -6,6 +6,7 @@ import {
 import ProtocolModal from './components/ProtocolModal';
 import TipModal from './components/TipModal';
 import HelpModal from './components/HelpModal';
+import SalesPage from './components/SalesPage';
 import AdminPage from './components/AdminPage';
 import { makeTipFallbackSvg } from './utils/tipFallback';
 
@@ -24,7 +25,8 @@ const IS_OFFLINE = IS_OFFLINE_CLIENT || IS_OFFLINE_SALES;
 const WEBHARD_DOWNLOAD_URL = 'https://webhard.imegagen.com:5001/sharing/e99B9RnxF';
 const PROTO_STORAGE_KEY = 'waterlase_protocols_hub_v4';
 const GUIDE_STORAGE_KEY = 'waterlase_guides_hub_v4';
-const SALES_SESSION_KEY = 'waterlase_sales_overlay_v4';
+const SALES_SESSION_KEY = 'waterlase_sales_session_v5';
+const ADMIN_SESSION_KEY = 'waterlase_admin_pw_v5';
 const WELCOME_DISMISSED_KEY = 'waterlase_hub_welcome_dismissed_v1';
 
 const CATEGORY_META = [
@@ -72,14 +74,18 @@ function getTipImageSrc(tip) {
   return tip.img || makeTipFallbackSvg(tip);
 }
 
-function checkIsAdminRoute() {
-  if (IS_OFFLINE_CLIENT) return false;
-  if (IS_OFFLINE_SALES) return window.location.hash !== '#/public';
-  return window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/') || window.location.hash === '#/admin';
+function getCurrentRoute() {
+  if (IS_OFFLINE_CLIENT) return 'public';
+  if (IS_OFFLINE_SALES) return window.location.hash === '#/public' ? 'public' : 'sales';
+  const p = window.location.pathname;
+  const h = window.location.hash;
+  if (p === '/admin' || p.startsWith('/admin/') || h === '#/admin') return 'admin';
+  if (p === '/sales' || p.startsWith('/sales/') || h === '#/sales') return 'sales';
+  return 'public';
 }
 
 export default function App() {
-  const [isAdminRoute, setIsAdminRoute] = useState(() => checkIsAdminRoute());
+  const [route, setRoute] = useState(() => getCurrentRoute());
 
   const [baseProtocols, setBaseProtocols] = useState(() => {
     if (IS_OFFLINE) return PUBLIC_PROTOCOLS;
@@ -105,20 +111,30 @@ export default function App() {
     return PUBLIC_GUIDES;
   });
 
-  const [salesOverlay, setSalesOverlay] = useState(() => {
+  const [salesSession, setSalesSession] = useState(() => {
     if (IS_OFFLINE_CLIENT) return null;
-    if (IS_OFFLINE_SALES) return OFFLINE_SALES_OVERLAY;
+    if (IS_OFFLINE_SALES) {
+      return { user: { userId: 'offline', name: '사내 영업', team: '오프라인' }, overlay: OFFLINE_SALES_OVERLAY };
+    }
     try {
-      const saved = sessionStorage.getItem(SALES_SESSION_KEY);
+      const saved = localStorage.getItem(SALES_SESSION_KEY);
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
     }
   });
 
-  // Listen to browser navigation (/admin <-> /)
+  const [adminPassword, setAdminPassword] = useState(() => {
+    if (IS_OFFLINE) return '';
+    try {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+
   useEffect(() => {
-    const syncRoute = () => setIsAdminRoute(checkIsAdminRoute());
+    const syncRoute = () => setRoute(getCurrentRoute());
     window.addEventListener('popstate', syncRoute);
     window.addEventListener('hashchange', syncRoute);
     return () => {
@@ -139,13 +155,13 @@ export default function App() {
 
   const navigateTo = (target) => {
     if (IS_OFFLINE_SALES) {
-      window.location.hash = target === 'admin' ? '#/admin' : '#/public';
-      setIsAdminRoute(target === 'admin');
+      window.location.hash = target === 'public' ? '#/public' : '#/sales';
+      setRoute(target === 'public' ? 'public' : 'sales');
       return;
     }
-    const path = target === 'admin' ? '/admin' : '/';
-    window.history.pushState({}, '', path);
-    setIsAdminRoute(target === 'admin');
+    const nextPath = target === 'admin' ? '/admin' : target === 'sales' ? '/sales' : '/';
+    window.history.pushState({}, '', nextPath);
+    setRoute(target);
   };
 
   // Public Dentist Hub states
@@ -271,23 +287,43 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isHelpOpen, activeTip, activeGuide, activeProtocolId, activeProtocolIndex, navList]);
 
-  // Separate Admin/Sales Page Route (/admin)
-  if (!IS_OFFLINE_CLIENT && isAdminRoute) {
+  // Route 1: Dedicated Domestic Sales Portal (/sales)
+  if (!IS_OFFLINE_CLIENT && route === 'sales') {
+    return (
+      <SalesPage
+        protocols={visibleProtocols}
+        tips={PUBLIC_TIPS}
+        getTipImageSrc={getTipImageSrc}
+        salesSession={salesSession}
+        isOfflineSales={IS_OFFLINE_SALES}
+        onLoginSuccess={(data) => {
+          setSalesSession(data);
+          try { localStorage.setItem(SALES_SESSION_KEY, JSON.stringify(data)); } catch { /* ignore */ }
+        }}
+        onLogout={() => {
+          setSalesSession(null);
+          try { localStorage.removeItem(SALES_SESSION_KEY); } catch { /* ignore */ }
+        }}
+        onGoPublic={() => navigateTo('public')}
+      />
+    );
+  }
+
+  // Route 2: Dedicated Admin Console (/admin)
+  if (!IS_OFFLINE && route === 'admin') {
     return (
       <AdminPage
         protocols={baseProtocols}
         guides={baseGuides}
-        tips={PUBLIC_TIPS}
         lineups={LINEUPS}
-        salesOverlay={salesOverlay}
-        isOfflineSales={IS_OFFLINE_SALES}
-        onLoginSuccess={(data) => {
-          setSalesOverlay(data);
-          try { sessionStorage.setItem(SALES_SESSION_KEY, JSON.stringify(data)); } catch { /* ignore */ }
+        adminPassword={adminPassword}
+        onLoginSuccess={(pw) => {
+          setAdminPassword(pw);
+          try { sessionStorage.setItem(ADMIN_SESSION_KEY, pw); } catch { /* ignore */ }
         }}
         onLogout={() => {
-          setSalesOverlay(null);
-          try { sessionStorage.removeItem(SALES_SESSION_KEY); } catch { /* ignore */ }
+          setAdminPassword('');
+          try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch { /* ignore */ }
         }}
         onToggleProtocolHidden={(id) =>
           setBaseProtocols((prev) => prev.map((p) => (p.id === id ? { ...p, hidden: !p.hidden } : p)))
@@ -339,6 +375,7 @@ export default function App() {
           }
         }}
         onGoPublic={() => navigateTo('public')}
+        onGoSales={() => navigateTo('sales')}
       />
     );
   }
