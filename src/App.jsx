@@ -7,6 +7,7 @@ import ProtocolModal from './components/ProtocolModal';
 import TipModal from './components/TipModal';
 import HelpModal from './components/HelpModal';
 import BrochureLightbox from './components/BrochureLightbox';
+import SettingPreviewModal from './components/SettingPreviewModal';
 import SalesPage from './components/SalesPage';
 import AdminPage from './components/AdminPage';
 import { makeTipFallbackSvg } from './utils/tipFallback';
@@ -41,23 +42,6 @@ const CATEGORY_META = [
 ];
 
 const TIP_FAMILY_CHIPS = ['전체', 'MZ6', 'MZ8', 'MZ10', 'MGG6', 'MG6', 'RFPT5', 'RFPT8', 'RFT2', 'RFT3', 'SFT8', 'MC3', 'MT4'];
-
-function copyText(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-  }
-  fallbackCopy(text);
-  return Promise.resolve();
-}
-
-function fallbackCopy(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand('copy');
-  ta.remove();
-}
 
 function extractYoutubeId(url) {
   if (!url) return null;
@@ -287,6 +271,7 @@ export default function App() {
   const [activeGuide, setActiveGuide] = useState(null);
   const [activeBrochure, setActiveBrochure] = useState(null);
   const [activeTip, setActiveTip] = useState(null);
+  const [settingPreviewProto, setSettingPreviewProto] = useState(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [showWelcome, setShowWelcome] = useState(() => {
@@ -520,11 +505,7 @@ export default function App() {
 
   const handleCopyParams = (item, e) => {
     if (e) e.stopPropagation();
-    const rowsText = (item.protocolRows || []).map((r) => `- ${r.step}: ${r.power} / ${r.hz} / ${r.tip} (${r.note})`).join('\n');
-    const text = `[${item.title}${item.koTitle ? ` · ${item.koTitle}` : ''}]\nTip: ${item.tip}\nPower: ${item.power}\nSpray: ${item.waterAir}${rowsText ? `\n\n[단계별 세팅]\n${rowsText}` : ''}`;
-    copyText(text);
-    setCopiedId(item.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    setSettingPreviewProto(item);
   };
 
   const handleDismissWelcome = () => {
@@ -1118,6 +1099,17 @@ export default function App() {
           brochure={activeBrochure.brochure}
           initialSide={activeBrochure.side}
           onClose={() => setActiveBrochure(null)}
+        />
+      )}
+
+      {settingPreviewProto && (
+        <SettingPreviewModal
+          protocol={settingPreviewProto}
+          onClose={() => setSettingPreviewProto(null)}
+          onCopied={(item) => {
+            setCopiedId(item.id);
+            setTimeout(() => setCopiedId(null), 2000);
+          }}
         />
       )}
     </div>
