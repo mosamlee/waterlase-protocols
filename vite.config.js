@@ -10,6 +10,7 @@ import salesAuthHandler from './api/sales-auth.js';
 import trackHandler from './api/track.js';
 import adminUsersHandler from './api/admin-users.js';
 import adminStatsHandler from './api/admin-stats.js';
+import siteConfigHandler from './api/site-config.js';
 
 const API_ROUTES = {
   '/api/sales-data': salesDataHandler,
@@ -17,6 +18,7 @@ const API_ROUTES = {
   '/api/track': trackHandler,
   '/api/admin-users': adminUsersHandler,
   '/api/admin-stats': adminStatsHandler,
+  '/api/site-config': siteConfigHandler,
 };
 
 function wrapNodeRes(res) {

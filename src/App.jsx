@@ -66,6 +66,59 @@ function extractYoutubeId(url) {
   return trimmed.length === 11 ? trimmed : null;
 }
 
+function applySiteConfig(config) {
+  const protoHidden = config?.protocolHidden || {};
+  const guideHidden = config?.guideHidden || {};
+  const ytOverrides = config?.youtubeOverrides || {};
+  const customProtos = Array.isArray(config?.customProtocols) ? config.customProtocols : [];
+
+  const mergedProtos = [...customProtos, ...PUBLIC_PROTOCOLS].map((p) => ({
+    ...p,
+    hidden: Object.prototype.hasOwnProperty.call(protoHidden, p.id) ? Boolean(protoHidden[p.id]) : Boolean(p.hidden),
+    youtubeId: Object.prototype.hasOwnProperty.call(ytOverrides, p.id) ? ytOverrides[p.id] : p.youtubeId,
+  }));
+
+  const mergedGuides = PUBLIC_GUIDES.map((g) => ({
+    ...g,
+    hidden: Object.prototype.hasOwnProperty.call(guideHidden, g.id) ? Boolean(guideHidden[g.id]) : Boolean(g.hidden),
+  }));
+
+  return { protocols: mergedProtos, guides: mergedGuides };
+}
+
+function buildSiteConfigPayload(protocols, guides) {
+  const defaultProtoMap = new Map(PUBLIC_PROTOCOLS.map((p) => [p.id, p]));
+  const protocolHidden = {};
+  const youtubeOverrides = {};
+  const customProtocols = [];
+
+  for (const p of protocols) {
+    const def = defaultProtoMap.get(p.id);
+    if (!def) {
+      customProtocols.push(p);
+      if (p.hidden) protocolHidden[p.id] = true;
+    } else {
+      if (Boolean(p.hidden) !== Boolean(def.hidden)) {
+        protocolHidden[p.id] = Boolean(p.hidden);
+      }
+      if ((p.youtubeId || null) !== (def.youtubeId || null)) {
+        youtubeOverrides[p.id] = p.youtubeId || null;
+      }
+    }
+  }
+
+  const defaultGuideMap = new Map(PUBLIC_GUIDES.map((g) => [g.id, g]));
+  const guideHidden = {};
+  for (const g of guides) {
+    const def = defaultGuideMap.get(g.id);
+    if (!def || Boolean(g.hidden) !== Boolean(def.hidden)) {
+      guideHidden[g.id] = Boolean(g.hidden);
+    }
+  }
+
+  return { protocolHidden, guideHidden, youtubeOverrides, customProtocols };
+}
+
 function getTipImageSrc(tip) {
   if (!tip) return '';
   if (IS_OFFLINE && TIP_IMAGE_CACHE && TIP_IMAGE_CACHE[tip.id]) {
@@ -132,6 +185,55 @@ export default function App() {
       return '';
     }
   });
+  const [configSync, setConfigSync] = useState({ state: 'idle', message: '' });
+
+  useEffect(() => {
+    if (IS_OFFLINE) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/site-config');
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data.tableMissing) {
+          setConfigSync({ state: 'error', message: 'Supabase에 site_settings 테이블이 아직 없습니다.' });
+          return;
+        }
+        if (data.config) {
+          const merged = applySiteConfig(data.config);
+          setBaseProtocols(merged.protocols);
+          setBaseGuides(merged.guides);
+        }
+      } catch {
+        // Offline or network issue: keep local cache
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const persistSiteConfig = useCallback(async (nextProtocols, nextGuides) => {
+    if (IS_OFFLINE || !adminPassword) return;
+    setConfigSync({ state: 'saving', message: '서버에 저장 중...' });
+    try {
+      const res = await fetch('/api/site-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          adminPassword,
+          config: buildSiteConfigPayload(nextProtocols, nextGuides),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setConfigSync({ state: 'error', message: data.error || '서버 저장 실패' });
+        return;
+      }
+      setConfigSync({ state: 'saved', message: '전체 사용자 화면에 실시간 반영됨 ✓' });
+    } catch {
+      setConfigSync({ state: 'error', message: '서버 연결 실패 (네트워크 확인)' });
+    }
+  }, [adminPassword]);
 
   useEffect(() => {
     const syncRoute = () => setRoute(getCurrentRoute());
@@ -326,15 +428,22 @@ export default function App() {
           setAdminPassword('');
           try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch { /* ignore */ }
         }}
-        onToggleProtocolHidden={(id) =>
-          setBaseProtocols((prev) => prev.map((p) => (p.id === id ? { ...p, hidden: !p.hidden } : p)))
-        }
-        onToggleGuideHidden={(id) =>
-          setBaseGuides((prev) => prev.map((g) => (g.id === id ? { ...g, hidden: !g.hidden } : g)))
-        }
+        configSync={configSync}
+        onToggleProtocolHidden={(id) => {
+          const next = baseProtocols.map((p) => (p.id === id ? { ...p, hidden: !p.hidden } : p));
+          setBaseProtocols(next);
+          persistSiteConfig(next, baseGuides);
+        }}
+        onToggleGuideHidden={(id) => {
+          const next = baseGuides.map((g) => (g.id === id ? { ...g, hidden: !g.hidden } : g));
+          setBaseGuides(next);
+          persistSiteConfig(baseProtocols, next);
+        }}
         onUpdateProtocolYoutube={(id, rawUrl) => {
           const ytId = extractYoutubeId(rawUrl);
-          setBaseProtocols((prev) => prev.map((p) => (p.id === id ? { ...p, youtubeId: ytId } : p)));
+          const next = baseProtocols.map((p) => (p.id === id ? { ...p, youtubeId: ytId } : p));
+          setBaseProtocols(next);
+          persistSiteConfig(next, baseGuides);
         }}
         onAddProtocol={(form) => {
           const lineup = LINEUPS.find((l) => l.id === form.lineupId) || LINEUPS[0];
@@ -367,12 +476,15 @@ export default function App() {
             protocolNote: '장비 화면 값을 최종 기준으로 확인하세요.',
             hidden: false,
           };
-          setBaseProtocols((prev) => [entry, ...prev]);
+          const next = [entry, ...baseProtocols];
+          setBaseProtocols(next);
+          persistSiteConfig(next, baseGuides);
         }}
         onResetDefaults={() => {
-          if (window.confirm('로컬 변경사항을 초기화하고 기본 데이터로 복원할까요?')) {
+          if (window.confirm('노출·영상 변경사항을 기본값으로 되돌리고 전체 서버에 반영할까요?')) {
             setBaseProtocols(PUBLIC_PROTOCOLS);
             setBaseGuides(PUBLIC_GUIDES);
+            persistSiteConfig(PUBLIC_PROTOCOLS, PUBLIC_GUIDES);
           }
         }}
         onGoPublic={() => navigateTo('public')}

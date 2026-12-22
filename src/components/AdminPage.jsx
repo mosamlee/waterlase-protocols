@@ -30,6 +30,7 @@ export default function AdminPage({
   guides,
   lineups,
   adminPassword,
+  configSync,
   onLoginSuccess,
   onLogout,
   onToggleProtocolHidden,
@@ -612,8 +613,27 @@ export default function AdminPage({
         {/* TAB 3: Content Visibility & YouTube Candidates */}
         {section === 'visibility' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ backgroundColor: 'rgba(229,184,92,0.1)', border: '1px solid rgba(229,184,92,0.35)', borderRadius: '10px', padding: '10px 14px', fontSize: '0.8rem', color: '#f3e5c0' }}>
-              <strong>저장 범위 구분:</strong> 「영업 계정·사용 통계」는 DB에 실시간 저장되며, 아래 「노출 ON/OFF · 영상 ID 변경」은 <strong>이 브라우저 로컬 미리보기</strong>로 먼저 테스트한 뒤 우측 <strong>[설정 JSON 내보내기]</strong>로 전체 배포에 반영합니다.
+            <div style={{
+              backgroundColor: configSync?.state === 'error' ? 'rgba(248,113,113,0.12)' : 'rgba(34,197,94,0.1)',
+              border: `1px solid ${configSync?.state === 'error' ? 'rgba(248,113,113,0.4)' : 'rgba(34,197,94,0.35)'}`,
+              borderRadius: '10px',
+              padding: '10px 14px',
+              fontSize: '0.8rem',
+              color: configSync?.state === 'error' ? '#fca5a5' : '#bbf7d0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+            }}>
+              <span>
+                <strong>실시간 DB 연동 ON:</strong> 아래 노출 ON/OFF · 유튜브 ID 변경 · 프로토콜 추가는 누르는 즉시 <strong>모든 원장님(`/`) · 영업(`/sales`) 화면에 자동 반영</strong>됩니다.
+              </span>
+              {configSync?.message && (
+                <span style={{ fontWeight: 800, color: configSync.state === 'error' ? '#f87171' : configSync.state === 'saving' ? '#38bdf8' : '#4ade80' }}>
+                  {configSync.message}
+                </span>
+              )}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
@@ -634,7 +654,7 @@ export default function AdminPage({
                   <Download size={14} /> 설정 JSON 내보내기
                 </button>
                 <button onClick={onResetDefaults} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: '#94a3b8', fontSize: '0.78rem', cursor: 'pointer' }}>
-                  <RotateCcw size={13} /> 로컬 초기화
+                  <RotateCcw size={13} /> 기본값 복원
                 </button>
               </div>
             </div>

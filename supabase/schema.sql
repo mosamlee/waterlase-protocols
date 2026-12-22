@@ -28,10 +28,18 @@ create index if not exists idx_sales_logs_user_id on public.sales_usage_logs(use
 create index if not exists idx_sales_logs_created_at on public.sales_usage_logs(created_at desc);
 create index if not exists idx_sales_logs_event_type on public.sales_usage_logs(event_type);
 
+create table if not exists public.site_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
 -- Keep tables private to service_role (accessed only via Vercel /api/* server functions)
 alter table public.sales_users enable row level security;
 alter table public.sales_usage_logs enable row level security;
+alter table public.site_settings enable row level security;
 
 grant all on table public.sales_users to service_role;
 grant all on table public.sales_usage_logs to service_role;
+grant all on table public.site_settings to service_role;
 grant usage, select on all sequences in schema public to service_role;

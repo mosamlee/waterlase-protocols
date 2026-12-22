@@ -250,3 +250,48 @@ export async function listUsageLogs(limit = 500) {
   const db = readLocalDb();
   return db.logs.slice(0, limit);
 }
+
+const SITE_CONFIG_KEY = 'hub_config';
+
+export async function getSiteConfig() {
+  if (isSupabaseConfigured()) {
+    try {
+      const rows = await sbFetch(`site_settings?key=eq.${SITE_CONFIG_KEY}&limit=1`);
+      if (rows && rows[0]) {
+        return { config: rows[0].value || {}, updatedAt: rows[0].updated_at || null };
+      }
+      return { config: null, updatedAt: null };
+    } catch (err) {
+      // Gracefully fall back if site_settings table is not yet created
+      if (String(err.message || '').includes('site_settings') || String(err.message || '').includes('42P01')) {
+        return { config: null, updatedAt: null, tableMissing: true };
+      }
+      throw err;
+    }
+  }
+  const db = readLocalDb();
+  return { config: db.siteConfig || null, updatedAt: db.siteConfigUpdatedAt || null };
+}
+
+export async function saveSiteConfig(config) {
+  const now = new Date().toISOString();
+  const payload = {
+    protocolHidden: config?.protocolHidden && typeof config.protocolHidden === 'object' ? config.protocolHidden : {},
+    guideHidden: config?.guideHidden && typeof config.guideHidden === 'object' ? config.guideHidden : {},
+    youtubeOverrides: config?.youtubeOverrides && typeof config.youtubeOverrides === 'object' ? config.youtubeOverrides : {},
+    customProtocols: Array.isArray(config?.customProtocols) ? config.customProtocols : [],
+  };
+  if (isSupabaseConfigured()) {
+    await sbFetch('site_settings?on_conflict=key', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify([{ key: SITE_CONFIG_KEY, value: payload, updated_at: now }]),
+    });
+    return { config: payload, updatedAt: now };
+  }
+  const db = readLocalDb();
+  db.siteConfig = payload;
+  db.siteConfigUpdatedAt = now;
+  writeLocalDb(db);
+  return { config: payload, updatedAt: now };
+}
