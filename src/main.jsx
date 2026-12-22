@@ -1,12 +1,14 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
-import './index.css'
-import { Analytics } from '@vercel/analytics/react' // 1. import 추가
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
+import './index.css';
+import { Analytics } from '@vercel/analytics/react';
+
+const IS_OFFLINE = (import.meta.env.VITE_HUB_MODE || 'web').startsWith('offline');
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
-    <Analytics /> {/* 2. 컴포넌트 추가 */}
+    {!IS_OFFLINE && <Analytics />}
   </React.StrictMode>,
-)
+);

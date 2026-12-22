@@ -1,210 +1,290 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Play, Search, Plus, Trash2, Edit3, Activity, 
-  X, Copy, Check, Lock, LogOut, FolderDown, Sparkles, Loader2 
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  Play, Search, Plus, Trash2, Edit3, Activity,
+  X, Copy, Check, Lock, LogOut, FolderDown, Sparkles, Loader2,
+  Wrench, ShieldAlert, Eye, EyeOff, BookOpen, Film, RotateCcw, Tag
 } from 'lucide-react';
+import ProtocolModal from './components/ProtocolModal';
+import TipModal from './components/TipModal';
+import MemoModal from './components/MemoModal';
 
-// 1. 관리자 비밀번호
-const ADMIN_PASSWORD = 'Akzpxld1!'; 
+// Build-time mode: 'web' | 'offline-client' | 'offline-sales'
+const HUB_MODE = import.meta.env.VITE_HUB_MODE || 'web';
+const IS_OFFLINE_CLIENT = HUB_MODE === 'offline-client';
+const IS_OFFLINE_SALES = HUB_MODE === 'offline-sales';
+const IS_OFFLINE = IS_OFFLINE_CLIENT || IS_OFFLINE_SALES;
 
-// 2. 웹하드 다운로드 링크
-const WEBHARD_DOWNLOAD_URL = 'https://drive.google.com'; 
+// Build-time dataset selection (Vite tree-shakes unused JSON in offline-client builds)
+import fullProtocols from './data/protocols.json';
+import fullTips from './data/tips.json';
+import fullMemos from './data/memos.json';
+import clientProtocols from './data/clientProtocols.json';
+import clientTips from './data/clientTips.json';
 
-// 1~5번 임상 카테고리
-const CATEGORIES = [
-  '전체',
-  '1. Hygiene Care – Inflammation Control',
-  '2. Soft Tissue Cutting',
-  '3. Soft & Hard Tissue – Definitive Treatment',
-  '4. Esthetics',
-  '5. Endodontics'
+const INITIAL_PROTOCOLS = IS_OFFLINE_CLIENT ? clientProtocols : fullProtocols;
+const INITIAL_TIPS = IS_OFFLINE_CLIENT ? clientTips : fullTips;
+const INITIAL_MEMOS = IS_OFFLINE_CLIENT ? [] : fullMemos;
+
+const ADMIN_PASSWORD = 'admin';
+const WEBHARD_DOWNLOAD_URL = 'https://drive.google.com';
+const STORAGE_KEY = 'waterlase_protocols_hub_v2';
+
+// 5개 카테고리 (첨부 레퍼런스 기준)
+const CATEGORY_META = [
+  { key: '전체', short: '전체', ko: '모든 프로토콜' },
+  { key: '1. Hygiene Care – Inflammation Control', short: '1. Hygiene Care', ko: '위생 관리 · 염증 조절' },
+  { key: '2. Soft Tissue Cutting', short: '2. Soft Tissue Cutting', ko: '연조직 절제' },
+  { key: '3. Soft & Hard Tissue – Definitive Treatment', short: '3. Soft & Hard Tissue', ko: '연·경조직 확정 치료' },
+  { key: '4. Esthetics', short: '4. Esthetics', ko: '심미 · 보존 수복' },
+  { key: '5. Endodontics', short: '5. Endodontics', ko: '근관 치료' },
 ];
 
-// 실제 등록하신 5개 영상 데이터 영구 고정
-const INITIAL_PROTOCOLS = [
-  {
-    id: "hygiene-care",
-    title: "Periodontitis",
-    category: "1. Hygiene Care – Inflammation Control",
-    model: "Waterlase iPlus",
-    youtubeId: "di-9LKU-Xj8",
-    tip: "RFPT5",
-    power: "1.5W / 30Hz - 75Hz",
-    hz: "30Hz - 50Hz",
-    waterAir: "Water 40% / Air 40%",
-    summary: "치주낭 내부 살균 및 염증 제어(Inflammation Control)를 위한 최소 침습 레이저 프로토콜",
-    steps: [
-      "Step 1: RFPT 팁을 이용해 치주낭 내 잔여 결합조직 및 육아조직 제거",
-      "Step 2: 치근 활택술(Root Planing) 후 레이저로 스미어 레이어 및 세균막 제거",
-      "Step 3: 응고 모드로 혈병(Blood Clot) 형성 유도"
-    ]
-  },
-  {
-    id: "soft-tissue-cutting",
-    title: "Fibroma Removal",
-    category: "2. Soft Tissue Cutting",
-    model: "Waterlase iPlus",
-    youtubeId: "rI90LuRUJj0",
-    tip: "MZ6",
-    power: "0.5W - 2.75W / 40Hz - 50Hz",
-    hz: "30Hz - 50Hz",
-    waterAir: "Water 1% - 40% / Air 20%",
-    summary: "출혈 없이 정밀하게 연조직을 절제(Soft Tissue Cutting)하고 지혈하는 프로토콜.",
-    steps: [
-      "Step 1: 절제 라인 디자인 및 마킹",
-      "Step 2: 접촉식 팁으로 부드러운 핸들링 절제",
-      "Step 3: 주변 연조직 지혈 및 경계 정리"
-    ]
-  },
-  {
-    id: "soft-hard-tissue",
-    title: "Peri Implantitis",
-    category: "3. Soft & Hard Tissue – Definitive Treatment",
-    model: "Waterlase iPlus",
-    youtubeId: "oaY5PYkLFf8",
-    tip: "RFPT5 / MZ6",
-    power: "1.5W / 30Hz - 50Hz",
-    hz: "15Hz - 20Hz",
-    waterAir: "Water 10% - 50% / Air 10% - 40%",
-    summary: "연조직 절제 및 치조골 삭제를 동시/순차적으로 진행하는 확정적 치료 프로토콜.",
-    steps: [
-      "Step 1: 연조직 절제 및 생물학적 폭경 확보 라인 형성",
-      "Step 2: 충분한 수분 주주 하에 치조골 무열 손상 삭제",
-      "Step 3: 변연부 평탄화 및 최종 세척"
-    ]
-  },
-  {
-    id: "esthetics-protocol",
-    title: "Veneer Removal",
-    category: "4. Esthetics",
-    model: "Waterlase Express",
-    youtubeId: "0zoU_VVlFcg",
-    tip: "MZ6",
-    power: "3.5W / 20Hz",
-    hz: "30Hz",
-    waterAir: "Water 50% / Air 50%",
-    summary: "베니어 제거 및 심미적 치료를 위한 에스테틱 프로토콜.",
-    steps: [
-      "Step 1: 표층 상피 멜라닌 층 균일 레이저 박리",
-      "Step 2: 냉각 수분 조절을 통한 열손상 방지",
-      "Step 3: 비침습 치유 유도"
-    ]
-  },
-  {
-    id: "crown-removal-protocol",
-    title: "crown removal",
-    category: "4. Esthetics",
-    model: "Waterlase iPlus",
-    youtubeId: "UXMpwJBNNNA",
-    tip: "MZ6",
-    power: "4.5W / 20Hz",
-    hz: "50Hz",
-    waterAir: "Water 50% / Air 50%",
-    summary: "크라운 제거 및 비침습 보철 탈락을 위한 워터레이즈 프로토콜",
-    steps: [
-      "Step 1: 보철물 마진 및 교합면 중심 레이저 조사",
-      "Step 2: 접착 레진 결합 파괴 유도",
-      "Step 3: 지대치 손상 없이 안전한 탈락 확인"
-    ]
-  }
-];
+const TIP_FAMILY_CHIPS = ['전체', 'MZ6', 'MZ8', 'MZ10', 'MGG6', 'MG6', 'RFPT5', 'RFPT8', 'RFT2', 'RFT3', 'SFT8', 'MC3', 'MT4'];
 
-// 제목 키워드 분석 기반 워터레이즈 표준 프로토콜 자동 매칭 함수
 function inferProtocolFromTitle(title) {
   const lower = title.toLowerCase();
-
-  if (lower.includes('endo') || lower.includes('root canal') || lower.includes('근관') || lower.includes('신경')) {
+  if (lower.includes('endo') || lower.includes('root canal') || lower.includes('pulpotomy') || lower.includes('apico') || lower.includes('근관') || lower.includes('신경')) {
     return {
       category: '5. Endodontics',
       tip: 'RFT2 / RFT3',
       power: '1.25W / 50Hz',
-      waterAir: 'Water 20% / Air 30%',
-      summary: '근관 내 세균막 살균 및 스미어 레이어 제거를 위한 워터레이즈 근관 치료 프로토콜.'
+      waterAir: 'Air 35% / Water 25%',
+      summary: '근관 내 세균막 살균 및 스미어 레이어 제거를 위한 워터레이즈 근관 치료 프로토콜.',
     };
   }
-  if (lower.includes('implant') || lower.includes('임플란트') || lower.includes('bone') || lower.includes('crown lengthening') || lower.includes('치관연장')) {
-    return {
-      category: '3. Soft & Hard Tissue – Definitive Treatment',
-      tip: 'RFPT5 / MZ6 / MZ8',
-      power: '1.5W - 3.5W / 20Hz - 50Hz',
-      waterAir: 'Water 40% - 60% / Air 40%',
-      summary: '연조직 절제 및 경조직(치조골/임플란트 주위) 처치를 병행하는 확정적 치료 프로토콜.'
-    };
-  }
-  if (lower.includes('veneer') || lower.includes('crown') || lower.includes('melanin') || lower.includes('depigmentation') || lower.includes('esthetic') || lower.includes('smile') || lower.includes('베니어') || lower.includes('크라운') || lower.includes('심미')) {
+  if (lower.includes('veneer') || lower.includes('crown removal') || lower.includes('class v') || lower.includes('class iii') || lower.includes('class iv') || lower.includes('gingivoplasty') || lower.includes('melanin') || lower.includes('esthetic') || lower.includes('베니어') || lower.includes('크라운') || lower.includes('심미')) {
     return {
       category: '4. Esthetics',
-      tip: 'MZ6',
-      power: '3.5W - 4.5W / 20Hz',
-      waterAir: 'Water 50% / Air 50%',
-      summary: '보철물(베니어/크라운) 비침습 제거 및 심미적 치은 성형을 위한 에스테틱 프로토콜.'
+      tip: 'MZ6 / MZ10',
+      power: '2.5W - 4.5W / 20Hz',
+      waterAir: 'Water 40% - 50% / Air 50%',
+      summary: '보철물 비침습 제거, 심미 연조직 성형 및 와동 수복을 위한 에스테틱 프로토콜.',
     };
   }
-  if (lower.includes('fibroma') || lower.includes('frenectomy') || lower.includes('gingivectomy') || lower.includes('soft tissue') || lower.includes('cutting') || lower.includes('소대') || lower.includes('절제')) {
+  if (lower.includes('implant') || lower.includes('임플란트') || lower.includes('bone') || lower.includes('crown lengthening') || lower.includes('flap') || lower.includes('치관연장')) {
+    return {
+      category: '3. Soft & Hard Tissue – Definitive Treatment',
+      tip: 'RFPT5 / MZ6 / SFT8',
+      power: '1.5W - 2.5W / 30Hz - 50Hz',
+      waterAir: 'Air 40% / Water 50%',
+      summary: '연조직 절제 및 경조직(치조골/임플란트 주위) 처치를 병행하는 확정적 치료 프로토콜.',
+    };
+  }
+  if (lower.includes('fibroma') || lower.includes('frenectomy') || lower.includes('gingivectomy') || lower.includes('biopsy') || lower.includes('troughing') || lower.includes('소대') || lower.includes('절제')) {
     return {
       category: '2. Soft Tissue Cutting',
       tip: 'MZ6',
-      power: '1.5W - 2.5W / 40Hz - 50Hz',
-      waterAir: 'Water 10% - 20% / Air 20%',
-      summary: '출혈 없이 정밀하게 연조직을 절제(Soft Tissue Cutting)하고 지혈하는 프로토콜.'
+      power: '2.25W - 3.25W / 50Hz - 75Hz',
+      waterAir: 'Air 20% / Water 30%',
+      summary: '출혈을 줄이고 정밀하게 연조직을 절제(Soft Tissue Cutting)하고 지혈하는 프로토콜.',
     };
   }
-  // 기본값 (Perio / 치주 / 일반 위생 관리)
   return {
     category: '1. Hygiene Care – Inflammation Control',
     tip: 'RFPT5',
-    power: '1.5W / 30Hz - 50Hz',
-    waterAir: 'Water 30% - 40% / Air 40%',
-    summary: '치주낭 내부 살균 및 염증 제어(Inflammation Control)를 위한 최소 침습 레이저 프로토콜.'
+    power: '1.5W / 30Hz',
+    waterAir: 'Air 40% / Water 50%',
+    summary: '치주낭 내부 살균 및 염증 제어(Inflammation Control)를 위한 최소 침습 레이저 프로토콜.',
   };
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  fallbackCopy(text);
+  return Promise.resolve();
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
 }
 
 export default function App() {
   const [protocols, setProtocols] = useState(() => {
-    const saved = localStorage.getItem('waterlase_protocols_prod_v1');
-    return saved ? JSON.parse(saved) : INITIAL_PROTOCOLS;
+    if (IS_OFFLINE) return INITIAL_PROTOCOLS;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return INITIAL_PROTOCOLS;
   });
 
   const [isAdmin, setIsAdmin] = useState(() => {
-    return sessionStorage.getItem('is_waterlase_admin') === 'true';
+    if (IS_OFFLINE_CLIENT) return false;
+    if (IS_OFFLINE_SALES) return true;
+    try {
+      return sessionStorage.getItem('is_waterlase_admin') === 'true';
+    } catch {
+      return false;
+    }
   });
 
+  // When salesperson is logged in (or offline-sales), allow 1-click hide of sales layer when showing screen to dentist
+  const [dentistPreview, setDentistPreview] = useState(false);
+  const showSalesLayer = !IS_OFFLINE_CLIENT && isAdmin && !dentistPreview;
+
+  const [activeTab, setActiveTab] = useState('protocols'); // 'protocols' | 'tips'
   const [selectedCategory, setSelectedCategory] = useState('전체');
+  const [mediaFilter, setMediaFilter] = useState('all'); // 'all' | 'video' | 'guide'
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeVideo, setActiveVideo] = useState(null);
-  
+
+  // Tips view states
+  const [tipScope, setTipScope] = useState('waterlase'); // 'waterlase' | 'all'
+  const [tipFamily, setTipFamily] = useState('전체');
+
+  // Modals
+  const [activeProtocolId, setActiveProtocolId] = useState(null);
+  const [activeTip, setActiveTip] = useState(null);
+  const [isMemoOpen, setIsMemoOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [copiedId, setCopiedId] = useState(null);
+  const [copiedMentId, setCopiedMentId] = useState(null);
   const [isFetchingMeta, setIsFetchingMeta] = useState(false);
 
   const [formData, setFormData] = useState({
     id: '',
     title: '',
-    category: CATEGORIES[1],
+    koTitle: '',
+    category: CATEGORY_META[1].key,
     model: 'Waterlase iPlus',
     youtubeUrl: '',
     tip: '',
     power: '',
-    hz: '',
     waterAir: '',
-    summary: ''
+    summary: '',
   });
 
   useEffect(() => {
-    localStorage.setItem('waterlase_protocols_prod_v1', JSON.stringify(protocols));
+    if (IS_OFFLINE) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(protocols));
+    } catch {
+      // ignore storage quota errors
+    }
   }, [protocols]);
+
+  // Visible protocols respecting dentist vs sales visibility
+  const visibleProtocols = useMemo(() => {
+    return protocols.filter((p) => showSalesLayer || !p.salesOnly);
+  }, [protocols, showSalesLayer]);
+
+  const filteredProtocols = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return visibleProtocols.filter((item) => {
+      if (selectedCategory !== '전체' && item.category !== selectedCategory) return false;
+      if (mediaFilter === 'video' && !item.youtubeId) return false;
+      if (mediaFilter === 'guide' && item.youtubeId) return false;
+      if (!q) return true;
+      const hay = [
+        item.title,
+        item.koTitle,
+        item.summary,
+        item.tip,
+        item.subGroup,
+        item.indication,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [visibleProtocols, selectedCategory, mediaFilter, searchQuery]);
+
+  const activeProtocolIndex = useMemo(() => {
+    if (!activeProtocolId) return -1;
+    return filteredProtocols.findIndex((p) => p.id === activeProtocolId);
+  }, [activeProtocolId, filteredProtocols]);
+
+  const activeProtocol = useMemo(() => {
+    if (!activeProtocolId) return null;
+    return visibleProtocols.find((p) => p.id === activeProtocolId) || null;
+  }, [activeProtocolId, visibleProtocols]);
+
+  // Filtered tips
+  const filteredTips = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return INITIAL_TIPS.filter((t) => {
+      if (tipScope === 'waterlase' && !t.isWaterlase) return false;
+      if (tipFamily !== '전체' && !t.tipCodes.includes(tipFamily)) return false;
+      if (!q) return true;
+      const hay = `${t.fullTitle} ${t.compat} ${t.tipCodes.join(' ')} ${t.plainDesc}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [tipScope, tipFamily, searchQuery]);
+
+  // Open tip by code from protocol card/modal
+  const handleSelectTipByCode = useCallback((rawCode) => {
+    const code = String(rawCode).trim().toUpperCase();
+    const waterlaseMatches = INITIAL_TIPS.filter((t) => t.isWaterlase && t.tipCodes.includes(code));
+    const anyMatches = waterlaseMatches.length > 0
+      ? waterlaseMatches
+      : INITIAL_TIPS.filter((t) => t.tipCodes.includes(code) || t.fullTitle.toUpperCase().includes(code));
+    if (anyMatches.length > 0) {
+      setActiveTip(anyMatches[0]);
+    } else {
+      alert(`"${code}" 팁의 상세 카탈로그 항목이 아직 등록되어 있지 않습니다.`);
+    }
+  }, []);
+
+  const tipRelatedVariants = useMemo(() => {
+    if (!activeTip || !activeTip.tipCodes || activeTip.tipCodes.length === 0) return [];
+    const primaryCode = activeTip.tipCodes[0];
+    return INITIAL_TIPS.filter((t) => t.tipCodes.includes(primaryCode) && (t.isWaterlase === activeTip.isWaterlase || activeTip.isWaterlase));
+  }, [activeTip]);
+
+  const tipRelatedProtocols = useMemo(() => {
+    if (!activeTip || !activeTip.tipCodes || activeTip.tipCodes.length === 0) return [];
+    return visibleProtocols.filter((p) => {
+      const pTips = (p.tips || []).map((x) => x.toUpperCase());
+      return activeTip.tipCodes.some((c) => pTips.includes(c));
+    });
+  }, [activeTip, visibleProtocols]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (activeTip) { setActiveTip(null); return; }
+        if (isMemoOpen) { setIsMemoOpen(false); return; }
+        if (activeProtocolId) { setActiveProtocolId(null); return; }
+      }
+      if (activeProtocolId && !activeTip && !isMemoOpen && filteredProtocols.length > 1) {
+        if (e.key === 'ArrowRight' && !e.target.matches('input,textarea')) {
+          const next = (activeProtocolIndex + 1) % filteredProtocols.length;
+          setActiveProtocolId(filteredProtocols[next].id);
+        }
+        if (e.key === 'ArrowLeft' && !e.target.matches('input,textarea')) {
+          const prev = (activeProtocolIndex - 1 + filteredProtocols.length) % filteredProtocols.length;
+          setActiveProtocolId(filteredProtocols[prev].id);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeTip, isMemoOpen, activeProtocolId, activeProtocolIndex, filteredProtocols]);
 
   const handleAdminLogin = (e) => {
     e.preventDefault();
     if (passwordInput === ADMIN_PASSWORD) {
       setIsAdmin(true);
-      sessionStorage.setItem('is_waterlase_admin', 'true');
+      setDentistPreview(false);
+      try { sessionStorage.setItem('is_waterlase_admin', 'true'); } catch { /* ignore */ }
       setIsLoginModalOpen(false);
       setPasswordInput('');
-      alert('관리자 모드로 전환되었습니다.');
     } else {
       alert('비밀번호가 올바르지 않습니다.');
     }
@@ -212,39 +292,38 @@ export default function App() {
 
   const handleAdminLogout = () => {
     setIsAdmin(false);
-    sessionStorage.removeItem('is_waterlase_admin');
-    alert('관리자 모드에서 로그아웃되었습니다.');
+    setDentistPreview(false);
+    try { sessionStorage.removeItem('is_waterlase_admin'); } catch { /* ignore */ }
+  };
+
+  const handleResetDefaults = () => {
+    if (window.confirm('저장된 로컬 변경사항을 초기화하고 기본 30개 프로토콜로 복원할까요?')) {
+      setProtocols(INITIAL_PROTOCOLS);
+    }
   };
 
   const extractYoutubeId = (url) => {
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    if (!url) return null;
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
     const match = url.match(regExp);
-    return (match && match[2].length === 11) ? match[2] : url.trim();
+    if (match && match[2].length === 11) return match[2];
+    const trimmed = url.trim();
+    return trimmed.length === 11 ? trimmed : null;
   };
 
-  // 유튜브 링크로부터 제목 및 권장 프로토콜 자동 기입 핸들러
   const handleAutoFillFromYoutube = async (urlInput) => {
     const targetUrl = urlInput || formData.youtubeUrl;
-    if (!targetUrl) {
-      alert('먼저 유튜브 URL을 입력해 주세요.');
-      return;
-    }
-
+    if (!targetUrl) { alert('먼저 유튜브 URL을 입력해 주세요.'); return; }
     const ytId = extractYoutubeId(targetUrl);
-    if (!ytId || ytId.length !== 11) {
-      alert('올바른 유튜브 링크 또는 11자리 영상 ID를 입력해 주세요.');
-      return;
-    }
+    if (!ytId) { alert('올바른 유튜브 링크 또는 11자리 영상 ID를 입력해 주세요.'); return; }
 
     setIsFetchingMeta(true);
     try {
-      const fullUrl = `https://www.youtube.com/watch?v=${ytId}`;
-      const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(fullUrl)}`);
+      const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${ytId}`)}`);
       const data = await res.json();
-
       if (data && data.title) {
         const inferred = inferProtocolFromTitle(data.title);
-        setFormData(prev => ({
+        setFormData((prev) => ({
           ...prev,
           youtubeUrl: targetUrl,
           title: data.title,
@@ -252,28 +331,42 @@ export default function App() {
           tip: inferred.tip,
           power: inferred.power,
           waterAir: inferred.waterAir,
-          summary: inferred.summary
+          summary: inferred.summary,
         }));
       } else {
         alert('영상 제목을 가져오지 못했습니다. 비공개 영상이거나 링크를 확인해 주세요.');
       }
-    } catch (error) {
-      console.error('Metadata fetch failed:', error);
+    } catch {
       alert('유튜브 정보를 불러오는 중 네트워크 오류가 발생했습니다.');
     } finally {
       setIsFetchingMeta(false);
     }
   };
 
+  const handleCopyParams = (item, e) => {
+    if (e) e.stopPropagation();
+    const rowsText = (item.protocolRows || [])
+      .map((r) => `- ${r.step}: ${r.power} / ${r.hz} / ${r.tip} (${r.note})`)
+      .join('\n');
+    const text = `[${item.title}${item.koTitle ? ` · ${item.koTitle}` : ''}]\nTip: ${item.tip}\nPower: ${item.power}\nSpray: ${item.waterAir}${rowsText ? `\n\n[단계별 세팅]\n${rowsText}` : ''}`;
+    copyText(text);
+    setCopiedId(item.id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleCopyMent = (item) => {
+    const text = `[${item.title}]\n${item.headline || ''}\n\n${item.salesMent || ''}`;
+    copyText(text);
+    setCopiedMentId(item.id);
+    setTimeout(() => setCopiedMentId(null), 2000);
+  };
+
   const handleDelete = (id, e) => {
     e.stopPropagation();
-    if (!isAdmin) return;
-    if (window.confirm('이 프로토콜 영상을 삭제하시겠습니까?')) {
-      const updated = protocols.filter(item => item.id !== id);
-      setProtocols(updated);
-      if (activeVideo && activeVideo.id === id) {
-        setActiveVideo(null);
-      }
+    if (!isAdmin || IS_OFFLINE) return;
+    if (window.confirm('이 프로토콜 항목을 삭제하시겠습니까?')) {
+      setProtocols((prev) => prev.filter((item) => item.id !== id));
+      if (activeProtocolId === id) setActiveProtocolId(null);
     }
   };
 
@@ -282,14 +375,14 @@ export default function App() {
     setFormData({
       id: item.id,
       title: item.title,
+      koTitle: item.koTitle || '',
       category: item.category,
       model: item.model || 'Waterlase iPlus',
-      youtubeUrl: `https://youtu.be/${item.youtubeId}`,
-      tip: item.tip,
-      power: item.power,
-      hz: item.hz,
-      waterAir: item.waterAir,
-      summary: item.summary
+      youtubeUrl: item.youtubeId ? `https://youtu.be/${item.youtubeId}` : '',
+      tip: item.tip || '',
+      power: item.power || '',
+      waterAir: item.waterAir || '',
+      summary: item.summary || '',
     });
     setIsEditModalOpen(true);
   };
@@ -297,411 +390,920 @@ export default function App() {
   const handleSaveEdit = (e) => {
     e.preventDefault();
     const ytId = extractYoutubeId(formData.youtubeUrl);
-    const updated = protocols.map(item => {
-      if (item.id === formData.id) {
-        return {
-          ...item,
-          title: formData.title,
-          category: formData.category,
-          model: formData.model,
-          youtubeId: ytId,
-          tip: formData.tip,
-          power: formData.power,
-          hz: formData.hz,
-          waterAir: formData.waterAir,
-          summary: formData.summary
-        };
-      }
-      return item;
-    });
-    setProtocols(updated);
+    const parsedTips = formData.tip.split(/[/,\s]+/).map((s) => s.trim()).filter(Boolean);
+    setProtocols((prev) =>
+      prev.map((item) =>
+        item.id === formData.id
+          ? {
+              ...item,
+              title: formData.title,
+              koTitle: formData.koTitle,
+              category: formData.category,
+              model: formData.model,
+              youtubeId: ytId,
+              tips: parsedTips.length > 0 ? parsedTips : item.tips,
+              tip: formData.tip || item.tip,
+              power: formData.power,
+              waterAir: formData.waterAir,
+              summary: formData.summary,
+            }
+          : item
+      )
+    );
     setIsEditModalOpen(false);
-    alert('수정이 완료되었습니다.');
   };
 
   const handleAddProtocol = (e) => {
     e.preventDefault();
-    if (!formData.title || !formData.youtubeUrl) {
-      alert('제목과 유튜브 링크를 입력해주세요.');
-      return;
-    }
+    if (!formData.title) { alert('술식 제목을 입력해주세요.'); return; }
     const ytId = extractYoutubeId(formData.youtubeUrl);
+    const parsedTips = formData.tip.split(/[/,\s]+/).map((s) => s.trim()).filter(Boolean);
     const newEntry = {
       id: 'proto-' + Date.now(),
+      sourceId: 'custom',
       title: formData.title,
+      koTitle: formData.koTitle || '',
       category: formData.category,
+      subGroup: 'Custom Protocol',
       model: formData.model,
       youtubeId: ytId,
-      tip: formData.tip || 'MZ6 / RFPT',
-      power: formData.power || '1.5W',
-      hz: formData.hz || '30Hz',
+      tips: parsedTips,
+      tip: formData.tip || 'MZ6',
+      power: formData.power || '1.5W / 30Hz',
       waterAir: formData.waterAir || 'Water 30% / Air 30%',
       summary: formData.summary || '임상 프로토콜 세팅 가이드',
-      steps: ['시술 부위 준비 및 소독', '지정 파라미터 세팅 후 시술 적용', '치유 확인 및 사후 처치']
+      headline: formData.summary || formData.title,
+      indication: '장비 사용설명서 기준 확인',
+      points: [
+        { label: 'Step 1', text: '시술 부위 준비 및 평가' },
+        { label: 'Step 2', text: '권장 파라미터 세팅 후 시술 적용' },
+        { label: 'Step 3', text: '최종 확인 및 사후 처치' },
+      ],
+      protocolRows: [
+        { step: '대표 세팅', power: formData.power || '1.5W', hz: '장비 기준', tip: parsedTips[0] || 'MZ6', note: formData.waterAir || '' },
+      ],
+      protocolNote: '장비 화면 값을 최종 기준으로 확인하세요.',
+      salesMent: '',
+      evidence: [],
+      grade: 'A',
+      salesOnly: false,
     };
-    setProtocols([newEntry, ...protocols]);
+    setProtocols((prev) => [newEntry, ...prev]);
     setIsAddModalOpen(false);
   };
 
-  const handleCopyParams = (item, e) => {
-    e.stopPropagation();
-    const text = `[${item.title}]\nTip: ${item.tip}\nPower: ${item.power}\nWater/Air: ${item.waterAir}`;
-    navigator.clipboard.writeText(text);
-    setCopiedId(item.id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
-
-  const filteredProtocols = protocols.filter(item => {
-    const matchCategory = selectedCategory === '전체' || item.category === selectedCategory;
-    const matchSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        item.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        item.tip.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCategory && matchSearch;
-  });
+  const videoCount = visibleProtocols.filter((p) => p.youtubeId).length;
+  const guideCount = visibleProtocols.length - videoCount;
+  const waterlaseTipCount = INITIAL_TIPS.filter((t) => t.isWaterlase).length;
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#0f172a', color: '#f8fafc', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      {/* 헤더 */}
-      <header style={{ borderBottom: '1px solid #1e293b', backgroundColor: 'rgba(15, 23, 42, 0.95)', backdropFilter: 'blur(8px)', position: 'sticky', top: 0, zIndex: 30, padding: '16px 24px' }}>
-        <div style={{ maxWidth: '1600px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
-          
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'linear-gradient(135deg, #0ea5e9, #2563eb)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(14, 165, 233, 0.3)' }}>
-              <Activity size={24} color="#fff" />
-            </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h1 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 'bold', letterSpacing: '-0.02em', color: '#f8fafc' }}>Waterlase Clinical Hub</h1>
-                {isAdmin && (
-                  <span style={{ fontSize: '0.7rem', backgroundColor: '#059669', color: '#fff', padding: '2px 6px', borderRadius: '4px', fontWeight: 600 }}>
-                    관리자 모드
-                  </span>
-                )}
+    <div style={{ minHeight: '100vh', backgroundColor: '#0b1220', color: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
+      {/* Sticky Header */}
+      <header
+        style={{
+          borderBottom: '1px solid #1e2d47',
+          backgroundColor: 'rgba(11, 18, 32, 0.94)',
+          backdropFilter: 'blur(10px)',
+          position: 'sticky',
+          top: 0,
+          zIndex: 30,
+          padding: '14px 24px',
+        }}
+      >
+        <div style={{ maxWidth: '1560px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
+          {/* Brand + Main View Switcher */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+              <div
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '11px',
+                  background: 'linear-gradient(135deg, #0ea5e9, #2563eb)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 14px rgba(14, 165, 233, 0.35)',
+                }}
+              >
+                <Activity size={22} color="#fff" />
               </div>
-              <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>워터레이저 임상 프로토콜 아카이브</p>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                  <h1 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#f8fafc' }}>
+                    Waterlase Clinical Hub
+                  </h1>
+                  {IS_OFFLINE && (
+                    <span style={{ fontSize: '0.68rem', backgroundColor: '#334155', color: '#cbd5e1', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
+                      {IS_OFFLINE_CLIENT ? '오프라인 원장님용' : '오프라인 사내영업용'}
+                    </span>
+                  )}
+                  {showSalesLayer && (
+                    <span style={{ fontSize: '0.68rem', backgroundColor: 'rgba(229,184,92,0.18)', border: '1px solid rgba(229,184,92,0.45)', color: '#e5b85c', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
+                      사내 영업 모드 ON
+                    </span>
+                  )}
+                  {isAdmin && dentistPreview && (
+                    <span style={{ fontSize: '0.68rem', backgroundColor: 'rgba(56,189,248,0.16)', border: '1px solid rgba(56,189,248,0.4)', color: '#38bdf8', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
+                      원장님 화면 보기 중
+                    </span>
+                  )}
+                </div>
+                <p style={{ margin: '1px 0 0 0', fontSize: '0.76rem', color: '#8da0bc' }}>
+                  워터레이저 임상 프로토콜 · 팁 가이드 아카이브
+                </p>
+              </div>
+            </div>
+
+            {/* Primary View Tabs */}
+            <div style={{ display: 'flex', gap: '4px', backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '10px', padding: '3px' }}>
+              <button
+                onClick={() => setActiveTab('protocols')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 14px',
+                  borderRadius: '7px',
+                  border: 'none',
+                  backgroundColor: activeTab === 'protocols' ? '#0284c7' : 'transparent',
+                  color: activeTab === 'protocols' ? '#fff' : '#94a3b8',
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <BookOpen size={15} /> 술식 프로토콜 <span style={{ opacity: 0.85, fontSize: '0.76rem' }}>({visibleProtocols.length})</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('tips')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 14px',
+                  borderRadius: '7px',
+                  border: 'none',
+                  backgroundColor: activeTab === 'tips' ? '#0d9488' : 'transparent',
+                  color: activeTab === 'tips' ? '#fff' : '#94a3b8',
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Wrench size={15} /> 팁 가이드 <span style={{ opacity: 0.85, fontSize: '0.76rem' }}>({waterlaseTipCount})</span>
+              </button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', width: '220px' }}>
-              <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+          {/* Right Controls */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', width: '230px' }}>
+              <Search size={15} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
               <input
-                type="text"
-                placeholder="시술, 팁 검색..."
+                type="search"
+                placeholder={activeTab === 'protocols' ? '술식, 팁(MZ6·RFPT5) 검색...' : '팁 코드, 직경, SKU 검색...'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
                   width: '100%',
-                  padding: '9px 12px 9px 36px',
+                  padding: '8px 12px 8px 34px',
                   borderRadius: '8px',
-                  border: '1px solid #334155',
-                  backgroundColor: '#1e293b',
-                  color: '#fff',
-                  fontSize: '0.85rem',
+                  border: '1px solid #2b3e5c',
+                  backgroundColor: '#131e33',
+                  color: '#f8fafc',
+                  fontSize: '0.83rem',
                   outline: 'none',
-                  boxSizing: 'border-box'
                 }}
               />
             </div>
 
-            <a
-              href={WEBHARD_DOWNLOAD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                backgroundColor: '#334155',
-                color: '#38bdf8',
-                border: '1px solid #0284c7',
-                padding: '9px 14px',
-                borderRadius: '8px',
-                textDecoration: 'none',
-                fontWeight: 600,
-                fontSize: '0.85rem',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              <FolderDown size={16} /> 자료실 다운로드
-            </a>
-
-            {isAdmin && (
+            {showSalesLayer && INITIAL_MEMOS.length > 0 && (
               <button
-                onClick={() => {
-                  setFormData({
-                    id: '',
-                    title: '',
-                    category: CATEGORIES[1],
-                    model: 'Waterlase iPlus',
-                    youtubeUrl: '',
-                    tip: '',
-                    power: '',
-                    hz: '',
-                    waterAir: '',
-                    summary: ''
-                  });
-                  setIsAddModalOpen(true);
-                }}
+                onClick={() => setIsMemoOpen(true)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  backgroundColor: '#0284c7',
-                  color: '#fff',
-                  border: 'none',
-                  padding: '9px 14px',
+                  gap: '5px',
+                  backgroundColor: 'rgba(229,184,92,0.14)',
+                  color: '#e5b85c',
+                  border: '1px solid rgba(229,184,92,0.38)',
+                  padding: '8px 12px',
                   borderRadius: '8px',
+                  fontWeight: 700,
+                  fontSize: '0.81rem',
                   cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: '0.85rem',
-                  whiteSpace: 'nowrap'
                 }}
               >
-                <Plus size={16} /> 프로토콜 추가
+                <ShieldAlert size={15} /> 검수 메모 ({INITIAL_MEMOS.length})
               </button>
             )}
 
-            {isAdmin ? (
-              <button
-                onClick={handleAdminLogout}
+            {!IS_OFFLINE && (
+              <a
+                href={WEBHARD_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  backgroundColor: '#334155',
-                  color: '#f87171',
-                  border: '1px solid #475569',
-                  padding: '9px 12px',
+                  gap: '5px',
+                  backgroundColor: '#1b2942',
+                  color: '#38bdf8',
+                  border: '1px solid #0284c7',
+                  padding: '8px 12px',
                   borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontSize: '0.85rem',
-                  fontWeight: 600
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                  fontSize: '0.81rem',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <LogOut size={15} /> 로그아웃
+                <FolderDown size={15} /> 자료실
+              </a>
+            )}
+
+            {/* Dentist Preview Toggle (for salespeople showing screen to a dentist) */}
+            {!IS_OFFLINE_CLIENT && isAdmin && (
+              <button
+                onClick={() => setDentistPreview((v) => !v)}
+                title="원장님과 화면을 같이 볼 때 사내 상담 멘트·USD 가격·검수 메모를 즉시 숨깁니다"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  backgroundColor: dentistPreview ? '#0284c7' : '#1b2942',
+                  color: dentistPreview ? '#fff' : '#cbd5e1',
+                  border: '1px solid #354b6e',
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  fontWeight: 600,
+                  fontSize: '0.81rem',
+                  cursor: 'pointer',
+                }}
+              >
+                {dentistPreview ? <Eye size={15} /> : <EyeOff size={15} />}
+                {dentistPreview ? '영업 정보 다시 보기' : '원장님 화면 전환'}
               </button>
-            ) : (
+            )}
+
+            {!IS_OFFLINE && isAdmin && (
+              <>
+                <button
+                  onClick={() => {
+                    setFormData({
+                      id: '',
+                      title: '',
+                      koTitle: '',
+                      category: CATEGORY_META[1].key,
+                      model: 'Waterlase iPlus',
+                      youtubeUrl: '',
+                      tip: '',
+                      power: '',
+                      waterAir: '',
+                      summary: '',
+                    });
+                    setIsAddModalOpen(true);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    backgroundColor: '#0284c7',
+                    color: '#fff',
+                    border: 'none',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    fontWeight: 700,
+                    fontSize: '0.81rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Plus size={15} /> 추가
+                </button>
+                <button
+                  onClick={handleResetDefaults}
+                  title="기본 데이터로 복원"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: '#1b2942',
+                    color: '#94a3b8',
+                    border: '1px solid #354b6e',
+                    padding: '8px',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <RotateCcw size={15} />
+                </button>
+                <button
+                  onClick={handleAdminLogout}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    backgroundColor: '#1e293b',
+                    color: '#f87171',
+                    border: '1px solid rgba(248,113,113,0.35)',
+                    padding: '8px 11px',
+                    borderRadius: '8px',
+                    fontWeight: 600,
+                    fontSize: '0.81rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={14} /> 로그아웃
+                </button>
+              </>
+            )}
+
+            {!IS_OFFLINE && !isAdmin && (
               <button
                 onClick={() => setIsLoginModalOpen(true)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  backgroundColor: '#1e293b',
-                  color: '#94a3b8',
-                  border: '1px solid #334155',
-                  padding: '9px 12px',
+                  gap: '5px',
+                  backgroundColor: '#131e33',
+                  color: '#cbd5e1',
+                  border: '1px solid #2e4263',
+                  padding: '8px 12px',
                   borderRadius: '8px',
+                  fontWeight: 600,
+                  fontSize: '0.81rem',
                   cursor: 'pointer',
-                  fontSize: '0.85rem'
                 }}
               >
-                <Lock size={15} /> 관리자
+                <Lock size={14} /> 영업/관리자
               </button>
             )}
           </div>
         </div>
-
-        {/* 2줄 카테고리 그리드 레이아웃 */}
-        <div 
-          style={{ 
-            maxWidth: '1600px', 
-            margin: '14px auto 0', 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', 
-            gap: '8px' 
-          }}
-        >
-          {CATEGORIES.map(cat => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              style={{
-                padding: '8px 12px',
-                borderRadius: '8px',
-                fontSize: '0.8rem',
-                border: selectedCategory === cat ? '1px solid #38bdf8' : '1px solid #334155',
-                backgroundColor: selectedCategory === cat ? '#0369a1' : '#1e293b',
-                color: selectedCategory === cat ? '#fff' : '#94a3b8',
-                cursor: 'pointer',
-                fontWeight: selectedCategory === cat ? 600 : 400,
-                textAlign: 'center'
-              }}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
       </header>
 
-      {/* 리스트 그리드 */}
-      <main style={{ maxWidth: '1600px', margin: '0 auto', padding: '24px' }}>
-        {filteredProtocols.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '80px 0', color: '#64748b' }}>
-            <p style={{ fontSize: '1.1rem' }}>해당 카테고리의 프로토콜 영상이 없습니다.</p>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '22px' }}>
-            {filteredProtocols.map(item => (
+      {/* Main Content */}
+      <main style={{ flex: 1, maxWidth: '1560px', width: '100%', margin: '0 auto', padding: '22px 24px 48px' }}>
+        {activeTab === 'protocols' ? (
+          <>
+            {/* 5 Category Tabs (Reference Image Layout) */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: '10px',
+                marginBottom: '16px',
+              }}
+            >
+              {CATEGORY_META.map((cat) => {
+                const active = selectedCategory === cat.key;
+                const count =
+                  cat.key === '전체'
+                    ? visibleProtocols.length
+                    : visibleProtocols.filter((p) => p.category === cat.key).length;
+                return (
+                  <button
+                    key={cat.key}
+                    onClick={() => setSelectedCategory(cat.key)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '12px 14px',
+                      borderRadius: '12px',
+                      border: active ? '1px solid #38bdf8' : '1px solid #24344f',
+                      backgroundColor: active ? 'rgba(2, 132, 199, 0.2)' : '#131e33',
+                      color: active ? '#f8fafc' : '#cbd5e1',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '3px',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <span style={{ fontSize: '0.84rem', fontWeight: 700, color: active ? '#38bdf8' : '#f1f5f9' }}>
+                        {cat.short}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '0.73rem',
+                          fontWeight: 700,
+                          padding: '1px 7px',
+                          borderRadius: '999px',
+                          backgroundColor: active ? '#0284c7' : '#1e2f4d',
+                          color: active ? '#fff' : '#94a3b8',
+                        }}
+                      >
+                        {count}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: '0.74rem', color: active ? '#bae6fd' : '#8da0bc' }}>{cat.ko}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Sub-filter bar: All / Video Only / Protocol Guide */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                {[
+                  { id: 'all', label: `전체 (${visibleProtocols.length})` },
+                  { id: 'video', label: `🎬 한국어 영상 있음 (${videoCount})` },
+                  { id: 'guide', label: `📋 프로토콜 가이드 (${guideCount})` },
+                ].map((f) => {
+                  const active = mediaFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      onClick={() => setMediaFilter(f.id)}
+                      style={{
+                        padding: '6px 13px',
+                        borderRadius: '999px',
+                        border: active ? '1px solid #38bdf8' : '1px solid #24344f',
+                        backgroundColor: active ? 'rgba(56,189,248,0.16)' : '#131e33',
+                        color: active ? '#38bdf8' : '#94a3b8',
+                        fontSize: '0.8rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ fontSize: '0.8rem', color: '#8da0bc' }}>
+                표시 중 <strong style={{ color: '#f8fafc' }}>{filteredProtocols.length}</strong>개 술식 · 팁 배지 클릭 시 팁 사양 바로보기
+              </div>
+            </div>
+
+            {/* Protocol Cards Grid */}
+            {filteredProtocols.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '72px 20px', color: '#8da0bc', backgroundColor: '#131e33', borderRadius: '16px', border: '1px solid #24344f' }}>
+                조건에 맞는 임상 프로토콜이 없습니다. 카테고리나 검색어를 조정해 보세요.
+              </div>
+            ) : (
               <div
-                key={item.id}
-                onClick={() => setActiveVideo(item)}
                 style={{
-                  backgroundColor: '#1e293b',
-                  borderRadius: '12px',
-                  border: '1px solid #334155',
-                  overflow: 'hidden',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  flexDirection: 'column'
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))',
+                  gap: '18px',
                 }}
               >
-                <div style={{ position: 'relative', width: '100%', paddingTop: '56.25%', backgroundColor: '#000' }}>
-                  <img
-                    src={`https://img.youtube.com/vi/${item.youtubeId}/hqdefault.jpg`}
-                    alt={item.title}
-                    style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-                    onError={(e) => { e.target.style.display = 'none'; }}
-                  />
-                  <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(2, 132, 199, 0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Play size={22} color="#fff" fill="#fff" />
-                    </div>
-                  </div>
-                  <span style={{ position: 'absolute', top: '10px', left: '10px', backgroundColor: 'rgba(15,23,42,0.85)', backdropFilter: 'blur(4px)', padding: '4px 8px', borderRadius: '4px', fontSize: '0.72rem', fontWeight: 600 }}>
-                    {item.category}
-                  </span>
-
-                  {isAdmin && (
-                    <div style={{ position: 'absolute', top: '10px', right: '10px', display: 'flex', gap: '6px' }}>
-                      <button
-                        onClick={(e) => handleOpenEdit(item, e)}
-                        title="프로토콜 수정"
+                {filteredProtocols.map((item) => (
+                  <div
+                    key={item.id}
+                    className="hub-card"
+                    onClick={() => setActiveProtocolId(item.id)}
+                    style={{
+                      backgroundColor: '#131e33',
+                      border: '1px solid #24344f',
+                      borderRadius: '16px',
+                      overflow: 'hidden',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {/* Top Media / Guide Banner */}
+                    {item.youtubeId ? (
+                      <div style={{ position: 'relative', aspectRatio: '16 / 9', backgroundColor: '#070d19', overflow: 'hidden' }}>
+                        <img
+                          src={`https://img.youtube.com/vi/${item.youtubeId}/hqdefault.jpg`}
+                          alt={item.title}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.9 }}
+                        />
+                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(11,18,32,0.35) 0%, transparent 45%, rgba(11,18,32,0.85) 100%)' }} />
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: '10px',
+                            left: '10px',
+                            backgroundColor: 'rgba(2, 132, 199, 0.9)',
+                            color: '#fff',
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            padding: '3px 9px',
+                            borderRadius: '6px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          <Film size={12} /> 임상 영상
+                        </span>
+                        <div
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: '50px',
+                              height: '50px',
+                              borderRadius: '50%',
+                              backgroundColor: 'rgba(14, 165, 233, 0.9)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              boxShadow: '0 8px 20px rgba(0,0,0,0.5)',
+                            }}
+                          >
+                            <Play size={22} color="#fff" fill="#fff" style={{ marginLeft: '3px' }} />
+                          </div>
+                        </div>
+                        {showSalesLayer && item.grade && (
+                          <span
+                            style={{
+                              position: 'absolute',
+                              top: '10px',
+                              right: '10px',
+                              backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                              border: '1px solid rgba(229,184,92,0.5)',
+                              color: '#e5b85c',
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                            }}
+                          >
+                            근거 {item.grade}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div
                         style={{
-                          backgroundColor: 'rgba(14, 165, 233, 0.9)',
-                          border: 'none',
-                          color: '#fff',
-                          borderRadius: '6px',
-                          padding: '6px',
-                          cursor: 'pointer'
+                          padding: '13px 16px',
+                          background: 'linear-gradient(135deg, #172742, #111c30)',
+                          borderBottom: '1px solid #22334f',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
                         }}
                       >
-                        <Edit3 size={14} />
-                      </button>
-                      <button
-                        onClick={(e) => handleDelete(item.id, e)}
-                        title="프로토콜 삭제"
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            color: '#94a3b8',
+                            backgroundColor: 'rgba(148,163,184,0.12)',
+                            padding: '3px 9px',
+                            borderRadius: '6px',
+                          }}
+                        >
+                          📋 프로토콜 가이드
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          {showSalesLayer && item.salesOnly && (
+                            <span style={{ fontSize: '0.69rem', fontWeight: 700, color: '#fb923c', backgroundColor: 'rgba(249,115,22,0.16)', padding: '2px 7px', borderRadius: '6px' }}>
+                              사내 전용
+                            </span>
+                          )}
+                          {showSalesLayer && item.grade && (
+                            <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#e5b85c' }}>
+                              근거 {item.grade}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Card Body */}
+                    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                        <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#38bdf8' }}>
+                          {item.subGroup || item.category}
+                        </span>
+                        {!IS_OFFLINE && isAdmin && (
+                          <div style={{ display: 'flex', gap: '4px' }}>
+                            <button
+                              onClick={(e) => handleOpenEdit(item, e)}
+                              title="수정"
+                              style={{ background: '#1e2f4d', border: 'none', color: '#94a3b8', padding: '4px 6px', borderRadius: '6px', cursor: 'pointer' }}
+                            >
+                              <Edit3 size={13} />
+                            </button>
+                            <button
+                              onClick={(e) => handleDelete(item.id, e)}
+                              title="삭제"
+                              style={{ background: '#1e2f4d', border: 'none', color: '#f87171', padding: '4px 6px', borderRadius: '6px', cursor: 'pointer' }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#f8fafc', lineHeight: 1.3 }}>
+                          {item.title}
+                        </h3>
+                        {item.koTitle && (
+                          <div style={{ fontSize: '0.8rem', color: '#8da0bc', marginTop: '3px' }}>{item.koTitle}</div>
+                        )}
+                      </div>
+
+                      <p style={{ margin: 0, fontSize: '0.83rem', lineHeight: 1.55, color: '#cbd5e1', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {item.summary}
+                      </p>
+
+                      {/* Representative Settings */}
+                      <div
                         style={{
-                          backgroundColor: 'rgba(239, 68, 68, 0.9)',
-                          border: 'none',
-                          color: '#fff',
-                          borderRadius: '6px',
-                          padding: '6px',
-                          cursor: 'pointer'
+                          marginTop: 'auto',
+                          backgroundColor: '#0e1729',
+                          border: '1px solid #1e2d47',
+                          borderRadius: '10px',
+                          padding: '9px 11px',
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: '8px',
+                          fontSize: '0.76rem',
                         }}
                       >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  )}
-                </div>
+                        <div>
+                          <div style={{ color: '#64748b', marginBottom: '2px' }}>대표 출력</div>
+                          <div style={{ color: '#38bdf8', fontWeight: 700 }}>{item.power}</div>
+                        </div>
+                        <div>
+                          <div style={{ color: '#64748b', marginBottom: '2px' }}>Air / Water</div>
+                          <div style={{ color: '#e2e8f0', fontWeight: 600 }}>{item.waterAir}</div>
+                        </div>
+                      </div>
 
-                <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 8px 0', fontSize: '1rem', lineHeight: '1.4', fontWeight: 600 }}>{item.title}</h3>
-                    <p style={{ margin: '0 0 12px 0', fontSize: '0.8rem', color: '#94a3b8', lineHeight: '1.4' }}>{item.summary}</p>
-                  </div>
+                      {/* Clickable Tips + Copy Button */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', paddingTop: '4px' }}>
+                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                          {(item.tips && item.tips.length > 0 ? item.tips.slice(0, 4) : ['iPlus 프리셋']).map((tCode) =>
+                            tCode === 'iPlus 프리셋' ? (
+                              <span
+                                key={tCode}
+                                style={{ fontSize: '0.72rem', padding: '3px 7px', borderRadius: '6px', backgroundColor: '#1b2942', color: '#94a3b8' }}
+                              >
+                                {tCode}
+                              </span>
+                            ) : (
+                              <button
+                                key={tCode}
+                                onClick={(e) => { e.stopPropagation(); handleSelectTipByCode(tCode); }}
+                                title={`${tCode} 팁 사양 보기`}
+                                style={{
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  padding: '3px 8px',
+                                  borderRadius: '6px',
+                                  backgroundColor: 'rgba(45, 212, 191, 0.12)',
+                                  border: '1px solid rgba(45, 212, 191, 0.32)',
+                                  color: '#2dd4bf',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {tCode}
+                              </button>
+                            )
+                          )}
+                        </div>
 
-                  <div style={{ backgroundColor: '#0f172a', padding: '10px 12px', borderRadius: '8px', fontSize: '0.75rem', border: '1px solid #334155' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <span style={{ color: '#38bdf8', fontWeight: 600 }}>Tip: {item.tip}</span>
-                      <span style={{ color: '#cbd5e1' }}>{item.power}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ color: '#94a3b8' }}>{item.waterAir}</span>
-                      <button
-                        onClick={(e) => handleCopyParams(item, e)}
-                        style={{ background: 'none', border: 'none', color: '#38bdf8', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: '3px', fontSize: '0.75rem' }}
-                      >
-                        {copiedId === item.id ? <Check size={12} /> : <Copy size={12} />}
-                        {copiedId === item.id ? '복사됨' : '복사'}
-                      </button>
+                        <button
+                          onClick={(e) => handleCopyParams(item, e)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
+                            padding: '5px 9px',
+                            borderRadius: '7px',
+                            border: '1px solid #2b3e5c',
+                            backgroundColor: copiedId === item.id ? 'rgba(34,197,94,0.2)' : '#1b2942',
+                            color: copiedId === item.id ? '#4ade80' : '#cbd5e1',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {copiedId === item.id ? <Check size={12} /> : <Copy size={12} />}
+                          {copiedId === item.id ? '복사됨' : '복사'}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </>
+        ) : (
+          /* Tips Guide Tab */
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => setTipScope('waterlase')}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '999px',
+                    border: tipScope === 'waterlase' ? '1px solid #2dd4bf' : '1px solid #24344f',
+                    backgroundColor: tipScope === 'waterlase' ? 'rgba(45,212,191,0.16)' : '#131e33',
+                    color: tipScope === 'waterlase' ? '#2dd4bf' : '#94a3b8',
+                    fontSize: '0.83rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Waterlase iPlus · Express · MD ({waterlaseTipCount})
+                </button>
+                <button
+                  onClick={() => setTipScope('all')}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '999px',
+                    border: tipScope === 'all' ? '1px solid #38bdf8' : '1px solid #24344f',
+                    backgroundColor: tipScope === 'all' ? 'rgba(56,189,248,0.16)' : '#131e33',
+                    color: tipScope === 'all' ? '#38bdf8' : '#94a3b8',
+                    fontSize: '0.83rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  전체 BIOLASE 팁 ({INITIAL_TIPS.length})
+                </button>
+              </div>
+              <div style={{ fontSize: '0.8rem', color: '#8da0bc' }}>
+                표시 중 <strong style={{ color: '#f8fafc' }}>{filteredTips.length}</strong>개 팁
+                {showSalesLayer && ' · 사내 영업 모드: 미국 공식 스토어 참고가(USD) 표시 중'}
+              </div>
+            </div>
+
+            {/* Tip Family Quick Chips */}
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '18px' }}>
+              {TIP_FAMILY_CHIPS.map((code) => {
+                const active = tipFamily === code;
+                return (
+                  <button
+                    key={code}
+                    onClick={() => setTipFamily(code)}
+                    style={{
+                      padding: '5px 11px',
+                      borderRadius: '8px',
+                      border: active ? '1px solid #2dd4bf' : '1px solid #24344f',
+                      backgroundColor: active ? 'rgba(45,212,191,0.18)' : '#131e33',
+                      color: active ? '#2dd4bf' : '#cbd5e1',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {code}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tips Grid */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+                gap: '16px',
+              }}
+            >
+              {filteredTips.map((tip) => (
+                <div
+                  key={tip.id}
+                  className="hub-card"
+                  onClick={() => setActiveTip(tip)}
+                  style={{
+                    backgroundColor: '#131e33',
+                    border: '1px solid #24344f',
+                    borderRadius: '14px',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ backgroundColor: '#ffffff', padding: '14px', height: '165px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <img
+                      src={tip.img}
+                      alt={tip.name}
+                      loading="lazy"
+                      style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                    />
+                  </div>
+                  <div style={{ padding: '13px 14px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                      <span style={{ fontSize: '0.71rem', color: '#2dd4bf', fontWeight: 700 }}>SKU {tip.sku}</span>
+                      {showSalesLayer && tip.priceUsd && (
+                        <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                          <Tag size={11} /> {tip.priceUsd}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#f8fafc', lineHeight: 1.35 }}>
+                      {tip.name}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: '#8da0bc', marginTop: 'auto' }}>{tip.compat}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </main>
 
-      {/* 모달: 영상 재생 */}
-      {activeVideo && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ backgroundColor: '#1e293b', borderRadius: '12px', width: '100%', maxWidth: '850px', maxHeight: '90vh', overflowY: 'auto', border: '1px solid #334155' }}>
-            <div style={{ padding: '14px 20px', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ margin: 0, fontSize: '1.1rem' }}>{activeVideo.title}</h2>
-              <button onClick={() => setActiveVideo(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <div style={{ position: 'relative', paddingTop: '56.25%', backgroundColor: '#000' }}>
-              <iframe
-                src={`https://www.youtube.com/embed/${activeVideo.youtubeId}?autoplay=1`}
-                title={activeVideo.title}
-                style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 'none' }}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-
-            <div style={{ padding: '20px' }}>
-              <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', color: '#38bdf8' }}>권장 파라미터 세팅</h4>
-              <p style={{ margin: '0 0 16px 0', fontSize: '0.85rem' }}>
-                Tip: <b>{activeVideo.tip}</b> | Power: <b>{activeVideo.power}</b> | Spray: <b>{activeVideo.waterAir}</b>
-              </p>
-
-              {activeVideo.steps && (
-                <>
-                  <h4 style={{ margin: '0 0 10px 0', fontSize: '0.9rem', color: '#38bdf8' }}>임상 절차 가이드 (Steps)</h4>
-                  <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.6' }}>
-                    {activeVideo.steps.map((st, idx) => (
-                      <li key={idx} style={{ marginBottom: '4px' }}>{st}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
+      {/* Footer Disclaimer */}
+      <footer style={{ borderTop: '1px solid #1e2d47', backgroundColor: '#0e1729', padding: '18px 24px', fontSize: '0.76rem', color: '#8da0bc', lineHeight: 1.65 }}>
+        <div style={{ maxWidth: '1560px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
+          <div>
+            <strong style={{ color: '#cbd5e1' }}>사용 전 확인 · </strong>
+            설정값은 해당 술식의 가장 낮은 권장 출력에서 시작해 조직 반응을 보며 조정하며, 장비 화면 프리셋 값을 최종 기준으로 확인합니다. (BIOLASE WaterLase iPlus User Manual · REPAIR Protocol Guide)
+          </div>
+          <div style={{ color: '#64748b' }}>
+            Waterlase Clinical Hub {IS_OFFLINE ? `· ${HUB_MODE}` : ''}
           </div>
         </div>
+      </footer>
+
+      {/* Protocol Detail Modal */}
+      <ProtocolModal
+        protocol={activeProtocol}
+        showSalesLayer={showSalesLayer}
+        onClose={() => setActiveProtocolId(null)}
+        onPrev={() => {
+          if (filteredProtocols.length < 2) return;
+          const prev = (activeProtocolIndex - 1 + filteredProtocols.length) % filteredProtocols.length;
+          setActiveProtocolId(filteredProtocols[prev].id);
+        }}
+        onNext={() => {
+          if (filteredProtocols.length < 2) return;
+          const next = (activeProtocolIndex + 1) % filteredProtocols.length;
+          setActiveProtocolId(filteredProtocols[next].id);
+        }}
+        onSelectTip={handleSelectTipByCode}
+        onCopyParams={handleCopyParams}
+        copiedParams={activeProtocol && copiedId === activeProtocol.id}
+        onCopyMent={handleCopyMent}
+        copiedMent={activeProtocol && copiedMentId === activeProtocol.id}
+        isOffline={IS_OFFLINE}
+      />
+
+      {/* Tip Detail Modal */}
+      <TipModal
+        tip={activeTip}
+        relatedVariants={tipRelatedVariants}
+        relatedProtocols={tipRelatedProtocols}
+        showSalesLayer={showSalesLayer}
+        onClose={() => setActiveTip(null)}
+        onSwitchTip={(t) => setActiveTip(t)}
+        onOpenProtocol={(p) => {
+          setActiveTip(null);
+          setActiveTab('protocols');
+          setSelectedCategory('전체');
+          setMediaFilter('all');
+          setActiveProtocolId(p.id);
+        }}
+      />
+
+      {/* Verification Memos Modal (Sales Mode) */}
+      {!IS_OFFLINE_CLIENT && isMemoOpen && showSalesLayer && (
+        <MemoModal memos={INITIAL_MEMOS} onClose={() => setIsMemoOpen(false)} />
       )}
 
-      {/* 모달: 관리자 로그인 */}
-      {isLoginModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <form onSubmit={handleAdminLogin} style={{ backgroundColor: '#1e293b', borderRadius: '12px', width: '100%', maxWidth: '360px', padding: '24px', border: '1px solid #334155' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Lock size={18} color="#38bdf8" />
-                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>관리자 인증</h3>
-              </div>
+      {/* Admin Login Modal */}
+      {!IS_OFFLINE_CLIENT && isLoginModalOpen && (
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setIsLoginModalOpen(false); }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5,10,20,0.75)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
+        >
+          <form
+            onSubmit={handleAdminLogin}
+            style={{ width: 'min(380px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '16px', padding: '22px' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>영업 / 관리자 인증</h3>
               <button type="button" onClick={() => setIsLoginModalOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
+            <p style={{ margin: '0 0 14px 0', fontSize: '0.8rem', color: '#94a3b8', lineHeight: 1.5 }}>
+              인증 시 원장님 상담 멘트, 근거·검수 메모, 팁 USD 참고가 및 프로토콜 편집 기능이 활성화됩니다.
+            </p>
             <input
               type="password"
               placeholder="관리자 비밀번호"
               value={passwordInput}
               onChange={(e) => setPasswordInput(e.target.value)}
               autoFocus
-              style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#fff', boxSizing: 'border-box', marginBottom: '14px', outline: 'none' }}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: '9px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.9rem', marginBottom: '14px' }}
             />
             <button
               type="submit"
-              style={{ width: '100%', backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '10px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}
+              style={{ width: '100%', padding: '10px', borderRadius: '9px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}
             >
               인증 확인
             </button>
@@ -709,138 +1311,103 @@ export default function App() {
         </div>
       )}
 
-      {/* 모달: 추가 및 수정 공용 */}
+      {/* Add / Edit Protocol Modal (Admin Only) */}
       {(isAddModalOpen || isEditModalOpen) && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <form onSubmit={isEditModalOpen ? handleSaveEdit : handleAddProtocol} style={{ backgroundColor: '#1e293b', borderRadius: '12px', width: '100%', maxWidth: '480px', padding: '24px', border: '1px solid #334155' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <h3 style={{ margin: 0 }}>{isEditModalOpen ? '프로토콜 정보 수정' : '새 프로토콜 영상 추가'}</h3>
-              <button 
-                type="button" 
-                onClick={() => { setIsAddModalOpen(false); setIsEditModalOpen(false); }} 
-                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
-              >
-                <X size={20} />
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) { setIsAddModalOpen(false); setIsEditModalOpen(false); } }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5,10,20,0.78)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', overflowY: 'auto' }}
+        >
+          <form
+            onSubmit={isEditModalOpen ? handleSaveEdit : handleAddProtocol}
+            style={{ width: 'min(540px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '16px', padding: '22px', display: 'flex', flexDirection: 'column', gap: '12px' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800 }}>
+                {isEditModalOpen ? '프로토콜 수정' : '새 프로토콜 추가'}
+              </h3>
+              <button type="button" onClick={() => { setIsAddModalOpen(false); setIsEditModalOpen(false); }} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+                <X size={18} />
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.85rem' }}>
-              <div>
-                <label style={{ display: 'block', marginBottom: '4px', color: '#cbd5e1' }}>유튜브 URL 또는 영상 ID *</label>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <input
-                    type="text"
-                    required
-                    placeholder="https://youtu.be/... 붙여넣기"
-                    value={formData.youtubeUrl}
-                    onChange={(e) => setFormData({ ...formData, youtubeUrl: e.target.value })}
-                    onPaste={(e) => {
-                      const pasted = e.clipboardData.getData('text');
-                      if (pasted.includes('youtu')) {
-                        setTimeout(() => handleAutoFillFromYoutube(pasted), 100);
-                      }
-                    }}
-                    style={{ flex: 1, padding: '8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#fff', boxSizing: 'border-box' }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleAutoFillFromYoutube()}
-                    disabled={isFetchingMeta}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      backgroundColor: '#059669',
-                      color: '#fff',
-                      border: 'none',
-                      padding: '8px 12px',
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      fontWeight: 600,
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    {isFetchingMeta ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-                    {isFetchingMeta ? '분석중' : '자동 채우기'}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '4px', color: '#cbd5e1' }}>프로토콜 제목 *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="유튜브 링크 입력 시 자동 추출됨"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#fff', boxSizing: 'border-box' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '4px', color: '#cbd5e1' }}>카테고리 선택 (제목 기반 자동 추천)</label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#fff' }}
-                >
-                  {CATEGORIES.filter(c => c !== '전체').map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '4px', color: '#cbd5e1' }}>적용 Tip</label>
-                  <input
-                    type="text"
-                    placeholder="MZ6, RFPT 5"
-                    value={formData.tip}
-                    onChange={(e) => setFormData({ ...formData, tip: e.target.value })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#fff', boxSizing: 'border-box' }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '4px', color: '#cbd5e1' }}>Power / Hz</label>
-                  <input
-                    type="text"
-                    placeholder="1.5W / 30Hz"
-                    value={formData.power}
-                    onChange={(e) => setFormData({ ...formData, power: e.target.value })}
-                    style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#fff', boxSizing: 'border-box' }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '4px', color: '#cbd5e1' }}>Water / Air</label>
-                <input
-                  type="text"
-                  placeholder="Water 30% / Air 40%"
-                  value={formData.waterAir}
-                  onChange={(e) => setFormData({ ...formData, waterAir: e.target.value })}
-                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#fff', boxSizing: 'border-box' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '4px', color: '#cbd5e1' }}>요약 설명</label>
-                <textarea
-                  rows={2}
-                  placeholder="시술 목적 및 주의사항 간략 메모"
-                  value={formData.summary}
-                  onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
-                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#fff', boxSizing: 'border-box' }}
-                />
-              </div>
-
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input
+                type="text"
+                placeholder="YouTube URL 또는 11자리 ID (선택)"
+                value={formData.youtubeUrl}
+                onChange={(e) => setFormData({ ...formData, youtubeUrl: e.target.value })}
+                style={{ flex: 1, padding: '9px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem' }}
+              />
               <button
-                type="submit"
-                style={{ marginTop: '10px', backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '10px', borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}
+                type="button"
+                onClick={() => handleAutoFillFromYoutube()}
+                disabled={isFetchingMeta}
+                style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '0 12px', borderRadius: '8px', border: 'none', backgroundColor: '#0d9488', color: '#fff', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
               >
-                {isEditModalOpen ? '수정 내용 저장' : '등록하기'}
+                {isFetchingMeta ? <Loader2 size={14} /> : <Sparkles size={14} />} 자동기입
               </button>
             </div>
+
+            <input
+              type="text"
+              placeholder="술식 영문명 (예: Periodontitis)"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              required
+              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.86rem' }}
+            />
+            <input
+              type="text"
+              placeholder="술식 한글 부제 (예: 치주염 레이저 치료)"
+              value={formData.koTitle}
+              onChange={(e) => setFormData({ ...formData, koTitle: e.target.value })}
+              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.86rem' }}
+            />
+            <select
+              value={formData.category}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.86rem' }}
+            >
+              {CATEGORY_META.slice(1).map((c) => (
+                <option key={c.key} value={c.key}>{c.key}</option>
+              ))}
+            </select>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <input
+                type="text"
+                placeholder="Tip (예: MZ6 / RFPT5)"
+                value={formData.tip}
+                onChange={(e) => setFormData({ ...formData, tip: e.target.value })}
+                style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem' }}
+              />
+              <input
+                type="text"
+                placeholder="Power / Hz (예: 1.5W / 30Hz)"
+                value={formData.power}
+                onChange={(e) => setFormData({ ...formData, power: e.target.value })}
+                style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem' }}
+              />
+            </div>
+            <input
+              type="text"
+              placeholder="Air / Water (예: Air 40% / Water 50%)"
+              value={formData.waterAir}
+              onChange={(e) => setFormData({ ...formData, waterAir: e.target.value })}
+              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem' }}
+            />
+            <textarea
+              rows={3}
+              placeholder="한 줄 요약"
+              value={formData.summary}
+              onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
+              style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem', resize: 'vertical' }}
+            />
+            <button
+              type="submit"
+              style={{ padding: '10px', borderRadius: '9px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}
+            >
+              {isEditModalOpen ? '수정 저장' : '추가 완료'}
+            </button>
           </form>
         </div>
       )}
