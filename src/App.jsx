@@ -26,7 +26,7 @@ const INITIAL_TIPS = IS_OFFLINE_CLIENT ? clientTips : fullTips;
 const INITIAL_MEMOS = IS_OFFLINE_CLIENT ? [] : fullMemos;
 
 const ADMIN_PASSWORD = 'admin';
-const WEBHARD_DOWNLOAD_URL = 'https://drive.google.com';
+const WEBHARD_DOWNLOAD_URL = 'https://webhard.imegagen.com:5001/sharing/e99B9RnxF';
 const STORAGE_KEY = 'waterlase_protocols_hub_v2';
 
 // 5개 카테고리 (첨부 레퍼런스 기준)
