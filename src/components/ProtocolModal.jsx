@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers, FileImage, Download, FolderDown } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers, FileImage, Download, FolderDown, Star, Share2 } from 'lucide-react';
 import BROCHURES from '../data/brochures.json';
 import BrochureLightbox from './BrochureLightbox';
+import { shareOrDownloadProtocolCard } from '../utils/protocolCardImage';
 
 const EVIDENCE_BADGE = {
   ok: { label: '확인됨', bg: 'rgba(34, 197, 94, 0.16)', color: '#4ade80', border: 'rgba(34, 197, 94, 0.35)' },
@@ -24,10 +25,33 @@ export default function ProtocolModal({
   copiedParams,
   onCopyMent,
   copiedMent,
+  isFavorite,
+  onToggleFavorite,
+  onCardExported,
   isOffline,
 }) {
   const [activeBrochureView, setActiveBrochureView] = useState(null);
+  const [exportingCard, setExportingCard] = useState(false);
+  const [cardToast, setCardToast] = useState('');
   if (!protocol) return null;
+
+  const handleExportCard = async () => {
+    if (exportingCard) return;
+    setExportingCard(true);
+    setCardToast('');
+    try {
+      const result = await shareOrDownloadProtocolCard(protocol, { preferShare: window.innerWidth <= 768 });
+      if (result === 'shared') setCardToast('공유 완료 ✓');
+      else if (result === 'downloaded') setCardToast('이미지 저장됨 ✓');
+      if (onCardExported && result !== 'cancelled') onCardExported(protocol);
+      setTimeout(() => setCardToast(''), 2200);
+    } catch {
+      setCardToast('생성 실패');
+      setTimeout(() => setCardToast(''), 2200);
+    } finally {
+      setExportingCard(false);
+    }
+  };
 
   const linkedBrochures = BROCHURES.filter(
     (b) => (protocol.brochureIds || []).includes(b.id)
@@ -103,7 +127,53 @@ export default function ProtocolModal({
             </h2>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            {onToggleFavorite && (
+              <button
+                onClick={() => onToggleFavorite(protocol.id)}
+                title={isFavorite ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+                style={{
+                  backgroundColor: isFavorite ? 'rgba(250, 204, 21, 0.18)' : 'rgba(255,255,255,0.08)',
+                  border: isFavorite ? '1px solid rgba(250, 204, 21, 0.55)' : '1px solid rgba(255,255,255,0.16)',
+                  color: isFavorite ? '#facc15' : '#cbd5e1',
+                  borderRadius: '9px',
+                  height: '36px',
+                  padding: '0 10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Star size={15} fill={isFavorite ? '#facc15' : 'none'} />
+                {isFavorite ? '찜함' : '즐겨찾기'}
+              </button>
+            )}
+            <button
+              onClick={handleExportCard}
+              disabled={exportingCard}
+              title="원장님께 카톡·문자로 바로 전달할 수 있는 임상 요약 이미지(PNG) 저장/공유"
+              style={{
+                backgroundColor: cardToast ? 'rgba(34, 197, 94, 0.2)' : 'rgba(13, 148, 136, 0.22)',
+                border: cardToast ? '1px solid rgba(34, 197, 94, 0.5)' : '1px solid rgba(45, 212, 191, 0.45)',
+                color: cardToast ? '#4ade80' : '#2dd4bf',
+                borderRadius: '9px',
+                height: '36px',
+                padding: '0 11px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                fontSize: '0.79rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Share2 size={14} />
+              {exportingCard ? '이미지 생성 중...' : cardToast || '원장님 전달 이미지'}
+            </button>
             <button
               onClick={onPrev}
               title="이전 술식 (←)"

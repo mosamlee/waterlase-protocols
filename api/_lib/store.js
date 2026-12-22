@@ -296,3 +296,113 @@ export async function saveSiteConfig(config) {
   writeLocalDb(db);
   return { config: payload, updatedAt: now };
 }
+
+export async function getUserFavorites(userId) {
+  const uid = String(userId || '').trim().toLowerCase();
+  if (!uid) return [];
+  if (isSupabaseConfigured()) {
+    try {
+      const rows = await sbFetch(`sales_users?user_id=eq.${encodeURIComponent(uid)}&select=favorites&limit=1`);
+      const fav = rows && rows[0] ? rows[0].favorites : [];
+      return Array.isArray(fav) ? fav : [];
+    } catch (err) {
+      if (String(err.message || '').includes('favorites') || String(err.message || '').includes('42703')) {
+        return [];
+      }
+      throw err;
+    }
+  }
+  const db = readLocalDb();
+  const u = db.users.find((x) => x.user_id === uid);
+  return Array.isArray(u?.favorites) ? u.favorites : [];
+}
+
+export async function saveUserFavorites(userId, favorites) {
+  const uid = String(userId || '').trim().toLowerCase();
+  const clean = Array.from(new Set((Array.isArray(favorites) ? favorites : []).map((x) => String(x || '').trim()).filter(Boolean)));
+  if (!uid) return clean;
+  if (isSupabaseConfigured()) {
+    await sbFetch(`sales_users?user_id=eq.${encodeURIComponent(uid)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ favorites: clean }),
+    });
+    return clean;
+  }
+  const db = readLocalDb();
+  const u = db.users.find((x) => x.user_id === uid);
+  if (u) {
+    u.favorites = clean;
+    writeLocalDb(db);
+  }
+  return clean;
+}
+
+export async function createSalesRequest(entry) {
+  const now = new Date().toISOString();
+  const row = {
+    user_id: String(entry.userId || '').trim().toLowerCase(),
+    user_name: String(entry.userName || '').trim(),
+    team: String(entry.team || '').trim(),
+    request_type: String(entry.requestType || 'clinical_video').trim(),
+    protocol_title: String(entry.protocolTitle || '').trim(),
+    content: String(entry.content || '').trim(),
+    status: 'pending',
+    admin_note: '',
+    created_at: now,
+    updated_at: now,
+  };
+  if (isSupabaseConfigured()) {
+    const res = await sbFetch('sales_requests', {
+      method: 'POST',
+      body: JSON.stringify(row),
+    });
+    return res && res[0] ? res[0] : row;
+  }
+  const db = readLocalDb();
+  if (!Array.isArray(db.requests)) db.requests = [];
+  const full = { id: Date.now(), ...row };
+  db.requests.unshift(full);
+  writeLocalDb(db);
+  return full;
+}
+
+export async function listSalesRequests(userId = null) {
+  const uid = userId ? String(userId).trim().toLowerCase() : null;
+  if (isSupabaseConfigured()) {
+    try {
+      const q = uid
+        ? `sales_requests?user_id=eq.${encodeURIComponent(uid)}&order=created_at.desc&limit=100`
+        : 'sales_requests?order=created_at.desc&limit=300';
+      return (await sbFetch(q)) || [];
+    } catch (err) {
+      if (String(err.message || '').includes('sales_requests') || String(err.message || '').includes('42P01')) {
+        return [];
+      }
+      throw err;
+    }
+  }
+  const db = readLocalDb();
+  const all = Array.isArray(db.requests) ? db.requests : [];
+  return uid ? all.filter((r) => r.user_id === uid) : all;
+}
+
+export async function updateSalesRequest(id, { status, adminNote }) {
+  const now = new Date().toISOString();
+  const patch = { updated_at: now };
+  if (status) patch.status = String(status).trim();
+  if (adminNote !== undefined) patch.admin_note = String(adminNote || '').trim();
+  if (isSupabaseConfigured()) {
+    const rows = await sbFetch(`sales_requests?id=eq.${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    return rows && rows[0] ? rows[0] : null;
+  }
+  const db = readLocalDb();
+  if (!Array.isArray(db.requests)) return null;
+  const target = db.requests.find((r) => String(r.id) === String(id));
+  if (!target) return null;
+  Object.assign(target, patch);
+  writeLocalDb(db);
+  return target;
+}

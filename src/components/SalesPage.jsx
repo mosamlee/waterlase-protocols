@@ -1,12 +1,27 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Activity, Lock, LogOut, Search, Copy, Check, ShieldAlert,
-  Tag, ArrowLeft, KeyRound, BookOpen, Wrench, Video, Play, X
+  Tag, ArrowLeft, KeyRound, BookOpen, Wrench, Video, Play, X,
+  Star, MessageSquarePlus, Share2
 } from 'lucide-react';
 import ProtocolModal from './ProtocolModal';
 import TipModal from './TipModal';
 import MemoModal from './MemoModal';
 import { makeTipFallbackSvg } from '../utils/tipFallback';
+import { shareOrDownloadProtocolCard } from '../utils/protocolCardImage';
+
+const FAV_CACHE_PREFIX = 'waterlase_sales_favs_v1_';
+const REQUEST_TYPES = [
+  { id: 'clinical_video', label: '🎬 임상 영상 추가 요청' },
+  { id: 'brochure', label: '📄 브로셔 · 증례 자료 요청' },
+  { id: 'setting_check', label: '⚙️ 장비 세팅 · 팁 확인' },
+  { id: 'other', label: '💬 기타 개선 · 문의' },
+];
+const REQ_STATUS_META = {
+  pending: { label: '접수 대기', color: '#fbbf24', bg: 'rgba(251,191,36,0.14)' },
+  in_progress: { label: '진행 중', color: '#38bdf8', bg: 'rgba(56,189,248,0.16)' },
+  done: { label: '완료됨', color: '#4ade80', bg: 'rgba(34,197,94,0.16)' },
+};
 
 const SALES_CATS = [
   { key: '전체', short: '전체' },
@@ -55,6 +70,29 @@ export default function SalesPage({
   const [isMemoOpen, setIsMemoOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [copiedMentId, setCopiedMentId] = useState(null);
+  const [sharedCardId, setSharedCardId] = useState(null);
+
+  // Favorites (DB-synced across PC & mobile + localStorage cache)
+  const [favorites, setFavorites] = useState(() => {
+    const uid = salesSession?.user?.userId;
+    if (!uid) return [];
+    try {
+      const saved = localStorage.getItem(`${FAV_CACHE_PREFIX}${uid}`);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Clinical Material Request Modal
+  const [isReqOpen, setIsReqOpen] = useState(false);
+  const [reqType, setReqType] = useState('clinical_video');
+  const [reqProtocol, setReqProtocol] = useState('');
+  const [reqContent, setReqContent] = useState('');
+  const [reqMsg, setReqMsg] = useState('');
+  const [reqSubmitting, setReqSubmitting] = useState(false);
+  const [myRequests, setMyRequests] = useState([]);
 
   // Self-service password change modal with confirm field
   const [isPwOpen, setIsPwOpen] = useState(false);
@@ -80,6 +118,116 @@ export default function SalesPage({
     },
     [isOfflineSales, salesSession]
   );
+
+  // Load synced favorites from Supabase when logged in
+  useEffect(() => {
+    const uid = salesSession?.user?.userId;
+    if (!uid || isOfflineSales) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/sales-favorites', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'get', userId: uid }),
+        });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (!cancelled && Array.isArray(data.favorites)) {
+          setFavorites(data.favorites);
+          try { localStorage.setItem(`${FAV_CACHE_PREFIX}${uid}`, JSON.stringify(data.favorites)); } catch { /* ignore */ }
+        }
+      } catch { /* ignore */ }
+    })();
+    return () => { cancelled = true; };
+  }, [salesSession, isOfflineSales]);
+
+  const toggleFavorite = useCallback((protocolId) => {
+    const uid = salesSession?.user?.userId;
+    setFavorites((prev) => {
+      const exists = prev.includes(protocolId);
+      const next = exists ? prev.filter((id) => id !== protocolId) : [protocolId, ...prev];
+      if (uid) {
+        try { localStorage.setItem(`${FAV_CACHE_PREFIX}${uid}`, JSON.stringify(next)); } catch { /* ignore */ }
+        if (!isOfflineSales) {
+          fetch('/api/sales-favorites', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'save', userId: uid, favorites: next }),
+          }).catch(() => {});
+        }
+      }
+      return next;
+    });
+  }, [salesSession, isOfflineSales]);
+
+  const loadMyRequests = useCallback(async () => {
+    const uid = salesSession?.user?.userId;
+    if (!uid || isOfflineSales) return;
+    try {
+      const res = await fetch('/api/sales-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'list_mine', userId: uid }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMyRequests(data.requests || []);
+      }
+    } catch { /* ignore */ }
+  }, [salesSession, isOfflineSales]);
+
+  const handleOpenRequests = () => {
+    setReqMsg('');
+    setIsReqOpen(true);
+    loadMyRequests();
+  };
+
+  const handleSubmitRequest = async (e) => {
+    e.preventDefault();
+    const uid = salesSession?.user?.userId;
+    if (!uid || !reqContent.trim()) return;
+    setReqSubmitting(true);
+    setReqMsg('');
+    try {
+      const res = await fetch('/api/sales-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create',
+          userId: uid,
+          requestType: reqType,
+          protocolTitle: reqProtocol.trim(),
+          content: reqContent.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setReqMsg(data.error || '요청 접수에 실패했습니다.');
+        return;
+      }
+      setReqContent('');
+      setReqProtocol('');
+      setReqMsg('요청이 본사 관리자에게 정상 접수되었습니다 ✓');
+      loadMyRequests();
+    } catch {
+      setReqMsg('서버에 연결할 수 없습니다.');
+    } finally {
+      setReqSubmitting(false);
+    }
+  };
+
+  const handleQuickShareCard = async (p, e) => {
+    if (e) e.stopPropagation();
+    try {
+      const res = await shareOrDownloadProtocolCard(p, { preferShare: window.innerWidth <= 768 });
+      if (res !== 'cancelled') {
+        setSharedCardId(p.id);
+        track('card_share', p.id, p.title);
+        setTimeout(() => setSharedCardId(null), 2000);
+      }
+    } catch { /* ignore */ }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -173,10 +321,11 @@ export default function SalesPage({
       if (selectedCat !== '전체' && p.category !== selectedCat) return false;
       if (quickFilter === 'video' && !p.youtubeId) return false;
       if (quickFilter === 'salesOnly' && !p.salesOnly) return false;
+      if (quickFilter === 'favorites' && !favorites.includes(p.id)) return false;
       if (!s) return true;
       return `${p.title} ${p.koTitle || ''} ${p.category} ${p.tip} ${p.salesMent || ''}`.toLowerCase().includes(s);
     });
-  }, [allProtocols, selectedCat, quickFilter, q]);
+  }, [allProtocols, selectedCat, quickFilter, favorites, q]);
 
   const filteredGuides = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -326,6 +475,12 @@ export default function SalesPage({
               <input type="search" placeholder="술식, 팁, 상담 멘트 검색..." value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%', padding: '7px 10px 7px 31px', borderRadius: '8px', border: '1px solid #2b3e5c', backgroundColor: '#131e33', color: '#fff', fontSize: '0.8rem' }} />
             </div>
 
+            {!isOfflineSales && (
+              <button onClick={handleOpenRequests} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(45,212,191,0.45)', backgroundColor: 'rgba(13,148,136,0.18)', color: '#2dd4bf', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                <MessageSquarePlus size={13} /> 자료 요청
+              </button>
+            )}
+
             {memos.length > 0 && (
               <button onClick={() => { setIsMemoOpen(true); track('memo_view', 'memos', '검수 메모 18건'); }} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(229,184,92,0.4)', backgroundColor: 'rgba(229,184,92,0.14)', color: '#e5b85c', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
                 <ShieldAlert size={13} /> 검수 ({memos.length})
@@ -377,7 +532,8 @@ export default function SalesPage({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
               <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
                 {[
-                  { id: 'all', label: `전체 (${filteredProtocols.length})` },
+                  { id: 'all', label: `전체 (${allProtocols.length})` },
+                  { id: 'favorites', label: `★ 즐겨찾기 (${favorites.length})` },
                   { id: 'video', label: `🎬 영상 있음 (${allProtocols.filter((p) => p.youtubeId).length})` },
                   { id: 'salesOnly', label: `🔒 사내 전용 (${allProtocols.filter((p) => p.salesOnly).length})` },
                 ].map((f) => (
@@ -394,9 +550,17 @@ export default function SalesPage({
                 <div key={p.id} className="hub-card" onClick={() => openProtocol(p)} style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', padding: '15px', display: 'flex', flexDirection: 'column', gap: '9px', cursor: 'pointer' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '0.71rem', color: '#38bdf8', fontWeight: 700 }}>{p.category}</span>
-                    <div style={{ display: 'flex', gap: '5px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                       {p.salesOnly && <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#fb923c', backgroundColor: 'rgba(249,115,22,0.16)', padding: '2px 7px', borderRadius: '6px' }}>사내 전용</span>}
                       {p.grade && <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#e5b85c', backgroundColor: 'rgba(229,184,92,0.14)', padding: '2px 7px', borderRadius: '6px' }}>근거 {p.grade}</span>}
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleFavorite(p.id); }}
+                        aria-label={favorites.includes(p.id) ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+                        title={favorites.includes(p.id) ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+                        style={{ background: 'none', border: 'none', padding: '2px', cursor: 'pointer', color: favorites.includes(p.id) ? '#facc15' : '#64748b', display: 'flex', alignItems: 'center' }}
+                      >
+                        <Star size={16} fill={favorites.includes(p.id) ? '#facc15' : 'none'} />
+                      </button>
                     </div>
                   </div>
                   <div>
@@ -414,7 +578,17 @@ export default function SalesPage({
                         </button>
                       ))}
                     </div>
-                    {p.salesMent && (
+                    <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                      {!p.youtubeId && (
+                        <button
+                          onClick={(e) => handleQuickShareCard(p, e)}
+                          title="원장님께 보낼 임상 요약 이미지(PNG) 저장/공유"
+                          style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, padding: '4px 8px', borderRadius: '7px', border: '1px solid rgba(45,212,191,0.45)', backgroundColor: sharedCardId === p.id ? 'rgba(34,197,94,0.2)' : 'rgba(13,148,136,0.16)', color: sharedCardId === p.id ? '#4ade80' : '#2dd4bf', cursor: 'pointer' }}
+                        >
+                          <Share2 size={12} /> {sharedCardId === p.id ? '저장됨' : '이미지 전달'}
+                        </button>
+                      )}
+                      {p.salesMent && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -429,6 +603,7 @@ export default function SalesPage({
                         {copiedMentId === p.id ? '복사됨' : '멘트 복사'}
                       </button>
                     )}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -516,6 +691,9 @@ export default function SalesPage({
           setTimeout(() => setCopiedMentId(null), 1800);
         }}
         copiedMent={activeProtocol && copiedMentId === activeProtocol.id}
+        isFavorite={activeProtocol ? favorites.includes(activeProtocol.id) : false}
+        onToggleFavorite={toggleFavorite}
+        onCardExported={(item) => track('card_share', item.id, item.title)}
         isOffline={isOfflineSales}
       />
 
@@ -551,6 +729,61 @@ export default function SalesPage({
       />
 
       {isMemoOpen && <MemoModal memos={memos} onClose={() => setIsMemoOpen(false)} />}
+
+      {/* Clinical Material Request Modal */}
+      {isReqOpen && (
+        <div onClick={(e) => { if (e.target === e.currentTarget) setIsReqOpen(false); }} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5,10,20,0.78)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', overflowY: 'auto' }}>
+          <div role="dialog" aria-modal="true" style={{ width: 'min(520px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '16px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800 }}>📩 임상 자료 · 영상 추가 요청</h3>
+                <div style={{ fontSize: '0.76rem', color: '#8da0bc', marginTop: '2px' }}>요청하신 내용은 본사 관리자 페이지에 즉시 접수됩니다.</div>
+              </div>
+              <button type="button" onClick={() => setIsReqOpen(false)} aria-label="닫기" style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><X size={18} /></button>
+            </div>
+
+            <form onSubmit={handleSubmitRequest} style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+              <select value={reqType} onChange={(e) => setReqType(e.target.value)} style={{ padding: '9px 11px', borderRadius: '9px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem' }}>
+                {REQUEST_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+              <input type="text" placeholder="관련 술식명 (선택 · 예: Scaling, Apicoectomy)" value={reqProtocol} onChange={(e) => setReqProtocol(e.target.value)} style={{ padding: '9px 11px', borderRadius: '9px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem' }} />
+              <textarea required rows={3} placeholder="필요하신 임상 영상, 증례, 브로셔, 세팅 확인 내용 등을 자유롭게 적어주세요." value={reqContent} onChange={(e) => setReqContent(e.target.value)} style={{ padding: '9px 11px', borderRadius: '9px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem', resize: 'vertical' }} />
+              {reqMsg && <div style={{ fontSize: '0.8rem', color: reqMsg.includes('접수되었습니다') ? '#4ade80' : '#f87171', fontWeight: 600 }}>{reqMsg}</div>}
+              <button type="submit" disabled={reqSubmitting} style={{ padding: '10px', borderRadius: '9px', border: 'none', backgroundColor: '#0d9488', color: '#fff', fontWeight: 700, fontSize: '0.86rem', cursor: 'pointer' }}>
+                {reqSubmitting ? '접수 중...' : '요청 접수하기'}
+              </button>
+            </form>
+
+            <div style={{ borderTop: '1px solid #24344f', paddingTop: '12px' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#cbd5e1', marginBottom: '8px' }}>내 요청 내역 ({myRequests.length}건)</div>
+              {myRequests.length === 0 ? (
+                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>아직 접수한 요청이 없습니다.</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {myRequests.map((r) => {
+                    const st = REQ_STATUS_META[r.status] || REQ_STATUS_META.pending;
+                    const typeLabel = REQUEST_TYPES.find((t) => t.id === r.request_type)?.label || r.request_type;
+                    return (
+                      <div key={r.id} style={{ backgroundColor: '#0b1220', border: '1px solid #1e2d47', borderRadius: '10px', padding: '10px 12px', fontSize: '0.79rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                          <span style={{ color: '#38bdf8', fontWeight: 700 }}>{typeLabel}{r.protocol_title ? ` · ${r.protocol_title}` : ''}</span>
+                          <span style={{ padding: '2px 8px', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 700, color: st.color, backgroundColor: st.bg }}>{st.label}</span>
+                        </div>
+                        <div style={{ color: '#e2e8f0', lineHeight: 1.5 }}>{r.content}</div>
+                        {r.admin_note && (
+                          <div style={{ marginTop: '6px', padding: '6px 9px', borderRadius: '7px', backgroundColor: 'rgba(56,189,248,0.1)', color: '#bae6fd', fontSize: '0.76rem' }}>
+                            <strong>관리자 답변:</strong> {r.admin_note}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Change Password Modal with Confirm Field */}
       {isPwOpen && (

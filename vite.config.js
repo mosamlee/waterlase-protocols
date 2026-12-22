@@ -11,6 +11,8 @@ import trackHandler from './api/track.js';
 import adminUsersHandler from './api/admin-users.js';
 import adminStatsHandler from './api/admin-stats.js';
 import siteConfigHandler from './api/site-config.js';
+import salesFavoritesHandler from './api/sales-favorites.js';
+import salesRequestsHandler from './api/sales-requests.js';
 
 const API_ROUTES = {
   '/api/sales-data': salesDataHandler,
@@ -19,6 +21,8 @@ const API_ROUTES = {
   '/api/admin-users': adminUsersHandler,
   '/api/admin-stats': adminStatsHandler,
   '/api/site-config': siteConfigHandler,
+  '/api/sales-favorites': salesFavoritesHandler,
+  '/api/sales-requests': salesRequestsHandler,
 };
 
 function wrapNodeRes(res) {

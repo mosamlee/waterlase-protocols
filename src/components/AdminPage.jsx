@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Activity, Lock, LogOut, Eye, EyeOff, Download, RotateCcw,
   Search, ArrowLeft, Plus, Film, BookOpen, Users, BarChart3,
-  KeyRound, Trash2, RefreshCw, Copy, Check
+  KeyRound, Trash2, RefreshCw, Copy, Check, MessageSquare
 } from 'lucide-react';
 
 function fmtTime(iso) {
@@ -23,6 +23,14 @@ const EVENT_LABELS = {
   tip_view: '팁 조회',
   guide_play: '가이드 재생',
   memo_view: '검수 메모',
+  card_share: '이미지 전달',
+};
+
+const REQ_TYPE_LABEL = {
+  clinical_video: '임상 영상',
+  brochure: '브로셔·증례',
+  setting_check: '세팅·팁 확인',
+  other: '기타 문의',
 };
 
 export default function AdminPage({
@@ -57,6 +65,8 @@ export default function AdminPage({
 
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState(null);
+  const [requests, setRequests] = useState([]);
+  const [reqNoteDrafts, setReqNoteDrafts] = useState({});
   const [storageKind, setStorageKind] = useState('local');
   const [loadingData, setLoadingData] = useState(false);
   const [bulkText, setBulkText] = useState('');
@@ -85,7 +95,7 @@ export default function AdminPage({
     if (!pw) return;
     setLoadingData(true);
     try {
-      const [uRes, sRes] = await Promise.all([
+      const [uRes, sRes, rRes] = await Promise.all([
         fetch('/api/admin-users', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -95,6 +105,11 @@ export default function AdminPage({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ adminPassword: pw, days }),
+        }),
+        fetch('/api/sales-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ adminPassword: pw, action: 'admin_list' }),
         }),
       ]);
       if (uRes.ok) {
@@ -107,6 +122,10 @@ export default function AdminPage({
         setStats(sData);
         setStorageKind(sData.storage || 'local');
       }
+      if (rRes.ok) {
+        const rData = await rRes.json();
+        setRequests(rData.requests || []);
+      }
     } finally {
       setLoadingData(false);
     }
@@ -117,7 +136,7 @@ export default function AdminPage({
     let cancelled = false;
     (async () => {
       try {
-        const [uRes, sRes] = await Promise.all([
+        const [uRes, sRes, rRes] = await Promise.all([
           fetch('/api/admin-users', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -127,6 +146,11 @@ export default function AdminPage({
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ adminPassword, days: daysFilter }),
+          }),
+          fetch('/api/sales-requests', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ adminPassword, action: 'admin_list' }),
           }),
         ]);
         if (cancelled) return;
@@ -140,10 +164,23 @@ export default function AdminPage({
           setStats(sData);
           setStorageKind(sData.storage || 'local');
         }
+        if (rRes.ok) {
+          const rData = await rRes.json();
+          setRequests(rData.requests || []);
+        }
       } catch { /* ignore */ }
     })();
     return () => { cancelled = true; };
   }, [adminPassword, daysFilter]);
+
+  const handleUpdateRequest = async (id, status, adminNote) => {
+    await fetch('/api/sales-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adminPassword, action: 'admin_update', id, status, adminNote }),
+    });
+    loadAdminData(adminPassword);
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -361,7 +398,8 @@ export default function AdminPage({
             <div className="hub-main-tabs">
               {[
                 { id: 'stats', icon: BarChart3, label: '영업 사용 현황' },
-                { id: 'users', icon: Users, label: `영업 계정 관리 (${users.length})` },
+                { id: 'users', icon: Users, label: `영업 계정 (${users.length})` },
+                { id: 'requests', icon: MessageSquare, label: `영업 요청함 (${requests.filter((r) => r.status !== 'done').length})` },
                 { id: 'visibility', icon: BookOpen, label: `노출 · 콘텐츠 (${protocols.length + guides.length})` },
               ].map((t) => {
                 const Icon = t.icon;
@@ -613,7 +651,83 @@ export default function AdminPage({
           </div>
         )}
 
-        {/* TAB 3: Content Visibility & YouTube Candidates */}
+        {/* TAB 3: Sales Material Requests Inbox */}
+        {section === 'requests' && (
+          <section style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', overflow: 'hidden' }}>
+            <div style={{ padding: '14px 16px', backgroundColor: '#182742', borderBottom: '1px solid #24344f', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.94rem' }}>📩 국내영업 임상 자료·영상 요청함 ({requests.length}건)</div>
+              <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>상태 변경·답변 저장 시 영업사원의 「내 요청 내역」에 즉시 표시됩니다.</div>
+            </div>
+            {requests.length === 0 ? (
+              <div style={{ padding: '36px 20px', textAlign: 'center', color: '#64748b', fontSize: '0.86rem' }}>
+                아직 접수된 영업 요청이 없습니다.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {requests.map((r) => {
+                  const noteVal = reqNoteDrafts[r.id] !== undefined ? reqNoteDrafts[r.id] : (r.admin_note || '');
+                  return (
+                    <div key={r.id} style={{ padding: '14px 16px', borderBottom: '1px solid #1e2d47', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.83rem' }}>
+                          <span style={{ padding: '2px 8px', borderRadius: '6px', backgroundColor: 'rgba(56,189,248,0.16)', color: '#38bdf8', fontWeight: 700, fontSize: '0.74rem' }}>
+                            {REQ_TYPE_LABEL[r.request_type] || r.request_type}
+                          </span>
+                          <strong>{r.user_name}</strong>
+                          <span style={{ color: '#94a3b8' }}>{r.team} ({r.user_id})</span>
+                          {r.protocol_title && <span style={{ color: '#e5b85c', fontWeight: 700 }}>· {r.protocol_title}</span>}
+                        </div>
+                        <span style={{ fontSize: '0.76rem', color: '#64748b' }}>{fmtTime(r.created_at)}</span>
+                      </div>
+                      <div style={{ fontSize: '0.86rem', color: '#e2e8f0', lineHeight: 1.55, backgroundColor: '#0b1220', padding: '10px 12px', borderRadius: '9px', border: '1px solid #1e2d47' }}>
+                        {r.content}
+                      </div>
+                      <div style={{ display: 'flex', gap: '7px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        {[
+                          { id: 'pending', label: '접수 대기', activeColor: '#fbbf24' },
+                          { id: 'in_progress', label: '진행 중', activeColor: '#38bdf8' },
+                          { id: 'done', label: '완료', activeColor: '#4ade80' },
+                        ].map((st) => (
+                          <button
+                            key={st.id}
+                            onClick={() => handleUpdateRequest(r.id, st.id, noteVal)}
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: '7px',
+                              border: r.status === st.id ? `1px solid ${st.activeColor}` : '1px solid #354b6e',
+                              backgroundColor: r.status === st.id ? 'rgba(255,255,255,0.08)' : 'transparent',
+                              color: r.status === st.id ? st.activeColor : '#94a3b8',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {st.label}
+                          </button>
+                        ))}
+                        <input
+                          type="text"
+                          placeholder="관리자 답변 메모 입력..."
+                          value={noteVal}
+                          onChange={(e) => setReqNoteDrafts((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                          style={{ flex: 1, minWidth: '200px', padding: '6px 10px', borderRadius: '7px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.78rem' }}
+                        />
+                        <button
+                          onClick={() => handleUpdateRequest(r.id, r.status, noteVal)}
+                          style={{ padding: '6px 12px', borderRadius: '7px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          답변 저장
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* TAB 4: Content Visibility & YouTube Candidates */}
         {section === 'visibility' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{

@@ -34,12 +34,34 @@ create table if not exists public.site_settings (
   updated_at timestamptz not null default now()
 );
 
+alter table public.sales_users
+  add column if not exists favorites jsonb not null default '[]'::jsonb;
+
+create table if not exists public.sales_requests (
+  id bigserial primary key,
+  user_id text not null,
+  user_name text not null default '',
+  team text not null default '',
+  request_type text not null default 'clinical_video',
+  protocol_title text not null default '',
+  content text not null,
+  status text not null default 'pending',
+  admin_note text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_sales_requests_status on public.sales_requests(status);
+create index if not exists idx_sales_requests_created_at on public.sales_requests(created_at desc);
+
 -- Keep tables private to service_role (accessed only via Vercel /api/* server functions)
 alter table public.sales_users enable row level security;
 alter table public.sales_usage_logs enable row level security;
 alter table public.site_settings enable row level security;
+alter table public.sales_requests enable row level security;
 
 grant all on table public.sales_users to service_role;
 grant all on table public.sales_usage_logs to service_role;
 grant all on table public.site_settings to service_role;
+grant all on table public.sales_requests to service_role;
 grant usage, select on all sequences in schema public to service_role;
