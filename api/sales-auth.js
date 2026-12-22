@@ -27,6 +27,25 @@ export default async function handler(req, res) {
     const userId = String(body.userId || '').trim().toLowerCase();
     const password = String(body.password || '');
 
+    // Refresh latest salesOverlay for already-logged-in active sales reps
+    if (action === 'refresh') {
+      if (!userId) return res.status(400).json({ error: '아이디가 필요합니다.' });
+      const user = await getUser(userId);
+      if (!user || !user.is_active) {
+        return res.status(401).json({ error: '유효하지 않은 영업 계정입니다.' });
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json({
+        user: {
+          userId: user.user_id,
+          name: user.name,
+          team: user.team,
+          isInitialPassword: user.password_hash === hashPassword(user.user_id),
+        },
+        overlay: loadSalesOverlay(),
+      });
+    }
+
     if (!userId || !password) {
       return res.status(400).json({ error: '영문 아이디와 비밀번호를 입력해 주세요.' });
     }

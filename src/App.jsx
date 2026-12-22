@@ -179,6 +179,28 @@ export default function App() {
   });
   const [configSync, setConfigSync] = useState({ state: 'idle', message: '' });
 
+  // Auto-refresh salesOverlay for already-logged-in sales reps so updates apply without re-login
+  useEffect(() => {
+    const uid = salesSession?.user?.userId;
+    if (IS_OFFLINE || !uid) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/sales-auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'refresh', userId: uid }),
+        });
+        if (!res.ok || cancelled) return;
+        const fresh = await res.json();
+        if (cancelled || !fresh?.overlay) return;
+        setSalesSession(fresh);
+        try { localStorage.setItem(SALES_SESSION_KEY, JSON.stringify(fresh)); } catch { /* ignore */ }
+      } catch { /* keep cached session if offline */ }
+    })();
+    return () => { cancelled = true; };
+  }, [salesSession?.user?.userId]);
+
   useEffect(() => {
     if (IS_OFFLINE) return;
     let cancelled = false;
