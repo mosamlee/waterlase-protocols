@@ -27,15 +27,19 @@ export function isSupabaseConfigured() {
 async function sbFetch(restPath, options = {}) {
   const baseUrl = process.env.SUPABASE_URL.replace(/\/+$/, '');
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const headers = {
+    apikey: key,
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+    ...(options.headers || {}),
+  };
+  // New Supabase secret keys (sb_secret_...) authenticate via apikey header; legacy JWT keys also use Bearer
+  if (!key.startsWith('sb_secret_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
   const res = await fetch(`${baseUrl}/rest/v1/${restPath}`, {
     ...options,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-      ...(options.headers || {}),
-    },
+    headers,
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
