@@ -2,12 +2,13 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Play, Search, Plus, Trash2, Edit3, Activity,
   X, Copy, Check, Lock, LogOut, FolderDown, Sparkles, Loader2,
-  Wrench, ShieldAlert, Eye, EyeOff, BookOpen, Film, RotateCcw, Tag,
-  Layers, Download
+  Wrench, ShieldAlert, EyeOff, BookOpen, Film, RotateCcw, Tag,
+  Layers, Download, HelpCircle
 } from 'lucide-react';
 import ProtocolModal from './components/ProtocolModal';
 import TipModal from './components/TipModal';
 import MemoModal from './components/MemoModal';
+import HelpModal from './components/HelpModal';
 import { makeTipFallbackSvg } from './utils/tipFallback';
 
 import LINEUPS from './data/lineups.json';
@@ -24,6 +25,7 @@ const IS_OFFLINE = IS_OFFLINE_CLIENT || IS_OFFLINE_SALES;
 const WEBHARD_DOWNLOAD_URL = 'https://webhard.imegagen.com:5001/sharing/e99B9RnxF';
 const STORAGE_KEY = 'waterlase_protocols_hub_v3';
 const SALES_SESSION_KEY = 'waterlase_sales_overlay_v3';
+const WELCOME_DISMISSED_KEY = 'waterlase_hub_welcome_dismissed_v1';
 
 const CATEGORY_META = [
   { key: '전체', short: '전체', ko: '12개 대표 라인업' },
@@ -121,6 +123,14 @@ export default function App() {
   const [activeProtocolId, setActiveProtocolId] = useState(null);
   const [activeTip, setActiveTip] = useState(null);
   const [isMemoOpen, setIsMemoOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(() => {
+    try {
+      return localStorage.getItem(WELCOME_DISMISSED_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -265,11 +275,12 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
+        if (isHelpOpen) { setIsHelpOpen(false); return; }
         if (activeTip) { setActiveTip(null); return; }
         if (isMemoOpen) { setIsMemoOpen(false); return; }
         if (activeProtocolId) { setActiveProtocolId(null); return; }
       }
-      if (activeProtocolId && !activeTip && !isMemoOpen && navList.length > 1) {
+      if (activeProtocolId && !activeTip && !isMemoOpen && !isHelpOpen && navList.length > 1) {
         if (e.key === 'ArrowRight' && !e.target.matches('input,textarea')) {
           const next = (activeProtocolIndex + 1 + navList.length) % navList.length;
           setActiveProtocolId(navList[next].id);
@@ -282,7 +293,12 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeTip, isMemoOpen, activeProtocolId, activeProtocolIndex, navList]);
+  }, [isHelpOpen, activeTip, isMemoOpen, activeProtocolId, activeProtocolIndex, navList]);
+
+  const handleDismissWelcome = () => {
+    setShowWelcome(false);
+    try { localStorage.setItem(WELCOME_DISMISSED_KEY, '1'); } catch { /* ignore */ }
+  };
 
   // Server-side authentication via /api/sales-data (zero password in frontend bundle)
   const handleAdminLogin = async (e) => {
@@ -496,25 +512,15 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#0b1220', color: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
-      <header
-        style={{
-          borderBottom: '1px solid #1e2d47',
-          backgroundColor: 'rgba(11, 18, 32, 0.94)',
-          backdropFilter: 'blur(10px)',
-          position: 'sticky',
-          top: 0,
-          zIndex: 30,
-          padding: '14px 24px',
-        }}
-      >
-        <div style={{ maxWidth: '1560px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+      <header className="hub-header">
+        <div style={{ maxWidth: '1560px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div
                 style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '11px',
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
                   background: 'linear-gradient(135deg, #0ea5e9, #2563eb)',
                   display: 'flex',
                   alignItems: 'center',
@@ -522,30 +528,25 @@ export default function App() {
                   boxShadow: '0 4px 14px rgba(14, 165, 233, 0.35)',
                 }}
               >
-                <Activity size={22} color="#fff" />
+                <Activity size={20} color="#fff" />
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-                  <h1 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#f8fafc' }}>
+                  <h1 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#f8fafc' }}>
                     Waterlase Clinical Hub
                   </h1>
-                  {IS_OFFLINE && (
-                    <span style={{ fontSize: '0.68rem', backgroundColor: '#334155', color: '#cbd5e1', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
+                  {IS_OFFLINE && !dentistPreview && (
+                    <span style={{ fontSize: '0.67rem', backgroundColor: '#334155', color: '#cbd5e1', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
                       {IS_OFFLINE_CLIENT ? '오프라인 원장님용' : '오프라인 사내영업용'}
                     </span>
                   )}
                   {showSalesLayer && (
-                    <span style={{ fontSize: '0.68rem', backgroundColor: 'rgba(229,184,92,0.18)', border: '1px solid rgba(229,184,92,0.45)', color: '#e5b85c', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
+                    <span style={{ fontSize: '0.67rem', backgroundColor: 'rgba(229,184,92,0.18)', border: '1px solid rgba(229,184,92,0.45)', color: '#e5b85c', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
                       사내 영업 모드 ON
                     </span>
                   )}
-                  {isAdmin && dentistPreview && (
-                    <span style={{ fontSize: '0.68rem', backgroundColor: 'rgba(56,189,248,0.16)', border: '1px solid rgba(56,189,248,0.4)', color: '#38bdf8', padding: '2px 7px', borderRadius: '999px', fontWeight: 700 }}>
-                      원장님 화면 보기 중
-                    </span>
-                  )}
                 </div>
-                <p style={{ margin: '1px 0 0 0', fontSize: '0.76rem', color: '#8da0bc' }}>
+                <p style={{ margin: '1px 0 0 0', fontSize: '0.74rem', color: '#8da0bc' }}>
                   워터레이저 임상 프로토콜 · 팁 가이드 아카이브
                 </p>
               </div>
@@ -557,42 +558,42 @@ export default function App() {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  padding: '7px 14px',
+                  gap: '5px',
+                  padding: '6px 12px',
                   borderRadius: '7px',
                   border: 'none',
                   backgroundColor: activeTab === 'protocols' ? '#0284c7' : 'transparent',
                   color: activeTab === 'protocols' ? '#fff' : '#94a3b8',
                   fontWeight: 700,
-                  fontSize: '0.84rem',
+                  fontSize: '0.82rem',
                   cursor: 'pointer',
                 }}
               >
-                <BookOpen size={15} /> 임상 프로토콜 <span style={{ opacity: 0.85, fontSize: '0.76rem' }}>({allProtocols.length})</span>
+                <BookOpen size={14} /> 임상 프로토콜 <span style={{ opacity: 0.85, fontSize: '0.74rem' }}>({allProtocols.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('tips')}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  padding: '7px 14px',
+                  gap: '5px',
+                  padding: '6px 12px',
                   borderRadius: '7px',
                   border: 'none',
                   backgroundColor: activeTab === 'tips' ? '#0d9488' : 'transparent',
                   color: activeTab === 'tips' ? '#fff' : '#94a3b8',
                   fontWeight: 700,
-                  fontSize: '0.84rem',
+                  fontSize: '0.82rem',
                   cursor: 'pointer',
                 }}
               >
-                <Wrench size={15} /> 팁 가이드 <span style={{ opacity: 0.85, fontSize: '0.76rem' }}>({waterlaseTipCount})</span>
+                <Wrench size={14} /> 팁 가이드 <span style={{ opacity: 0.85, fontSize: '0.74rem' }}>({waterlaseTipCount})</span>
               </button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', width: '230px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+            <div className="hub-search-wrap" style={{ position: 'relative', width: '220px' }}>
               <Search size={15} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
               <input
                 type="search"
@@ -606,11 +607,32 @@ export default function App() {
                   border: '1px solid #2b3e5c',
                   backgroundColor: '#131e33',
                   color: '#f8fafc',
-                  fontSize: '0.83rem',
+                  fontSize: '0.82rem',
                   outline: 'none',
                 }}
               />
             </div>
+
+            <button
+              onClick={() => setIsHelpOpen(true)}
+              title="1분 사용법 보기"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                backgroundColor: '#131e33',
+                color: '#cbd5e1',
+                border: '1px solid #2e4263',
+                padding: '7px 10px',
+                borderRadius: '8px',
+                fontWeight: 600,
+                fontSize: '0.8rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <HelpCircle size={14} color="#38bdf8" /> 사용법
+            </button>
 
             {showSalesLayer && memos.length > 0 && (
               <button
@@ -622,14 +644,14 @@ export default function App() {
                   backgroundColor: 'rgba(229,184,92,0.14)',
                   color: '#e5b85c',
                   border: '1px solid rgba(229,184,92,0.38)',
-                  padding: '8px 12px',
+                  padding: '7px 11px',
                   borderRadius: '8px',
                   fontWeight: 700,
-                  fontSize: '0.81rem',
+                  fontSize: '0.8rem',
                   cursor: 'pointer',
                 }}
               >
-                <ShieldAlert size={15} /> 검수 메모 ({memos.length})
+                <ShieldAlert size={14} /> 검수 메모 ({memos.length})
               </button>
             )}
 
@@ -638,6 +660,8 @@ export default function App() {
                 href={WEBHARD_DOWNLOAD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                title="메가젠 웹하드(NAS) 자료실 새 창 열기"
+                aria-label="메가젠 웹하드(NAS) 자료실 새 창 열기"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -645,132 +669,157 @@ export default function App() {
                   backgroundColor: '#1b2942',
                   color: '#38bdf8',
                   border: '1px solid #0284c7',
-                  padding: '8px 12px',
+                  padding: '7px 11px',
                   borderRadius: '8px',
                   textDecoration: 'none',
                   fontWeight: 600,
-                  fontSize: '0.81rem',
+                  fontSize: '0.8rem',
                   whiteSpace: 'nowrap',
                 }}
               >
-                <FolderDown size={15} /> 자료실
+                <FolderDown size={14} /> NAS 자료실 ↗
               </a>
             )}
 
-            {!IS_OFFLINE_CLIENT && isAdmin && (
-              <button
-                onClick={() => setDentistPreview((v) => !v)}
-                title="원장님과 화면을 같이 볼 때 사내 상담 멘트·USD 가격·검수 메모를 즉시 숨깁니다"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  backgroundColor: dentistPreview ? '#0284c7' : '#1b2942',
-                  color: dentistPreview ? '#fff' : '#cbd5e1',
-                  border: '1px solid #354b6e',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  fontWeight: 600,
-                  fontSize: '0.81rem',
-                  cursor: 'pointer',
-                }}
-              >
-                {dentistPreview ? <Eye size={15} /> : <EyeOff size={15} />}
-                {dentistPreview ? '영업 정보 다시 보기' : '원장님 화면 전환'}
-              </button>
-            )}
-
-            {!IS_OFFLINE && isAdmin && (
+            {/* When Sales Mode is active: show full sales/admin toolbar + Dentist Switch button */}
+            {showSalesLayer && (
               <>
                 <button
-                  onClick={() => {
-                    setFormData({
-                      id: '',
-                      title: '',
-                      koTitle: '',
-                      category: CATEGORY_META[1].key,
-                      lineupId: LINEUPS[0].id,
-                      model: 'Waterlase iPlus',
-                      youtubeUrl: '',
-                      tip: '',
-                      power: '',
-                      waterAir: '',
-                      summary: '',
-                    });
-                    setIsAddModalOpen(true);
-                  }}
-                  title="로컬 미리보기용 프로토콜 추가"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    backgroundColor: '#0284c7',
-                    color: '#fff',
-                    border: 'none',
-                    padding: '8px 11px',
-                    borderRadius: '8px',
-                    fontWeight: 700,
-                    fontSize: '0.81rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Plus size={15} /> 추가
-                </button>
-                <button
-                  onClick={handleExportJson}
-                  title="로컬에서 수정한 프로토콜 데이터를 JSON으로 내보내기 (Git/Vercel 반영용)"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    backgroundColor: '#1b2942',
-                    color: '#cbd5e1',
-                    border: '1px solid #354b6e',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    fontWeight: 600,
-                    fontSize: '0.78rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Download size={14} /> JSON
-                </button>
-                <button
-                  onClick={handleResetDefaults}
-                  title="로컬 미리보기 편집 초기화"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: '#1b2942',
-                    color: '#94a3b8',
-                    border: '1px solid #354b6e',
-                    padding: '8px',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <RotateCcw size={15} />
-                </button>
-                <button
-                  onClick={handleAdminLogout}
+                  onClick={() => setDentistPreview(true)}
+                  title="원장님과 화면을 같이 볼 때 사내 정보와 관리 버튼을 모두 숨깁니다"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '5px',
-                    backgroundColor: '#1e293b',
-                    color: '#f87171',
-                    border: '1px solid rgba(248,113,113,0.35)',
-                    padding: '8px 11px',
+                    backgroundColor: '#1b2942',
+                    color: '#cbd5e1',
+                    border: '1px solid #354b6e',
+                    padding: '7px 11px',
                     borderRadius: '8px',
                     fontWeight: 600,
-                    fontSize: '0.81rem',
+                    fontSize: '0.8rem',
                     cursor: 'pointer',
                   }}
                 >
-                  <LogOut size={14} /> 로그아웃
+                  <EyeOff size={14} /> 원장님 화면 전환
                 </button>
+                {!IS_OFFLINE && (
+                  <>
+                    <button
+                      onClick={() => {
+                        setFormData({
+                          id: '',
+                          title: '',
+                          koTitle: '',
+                          category: CATEGORY_META[1].key,
+                          lineupId: LINEUPS[0].id,
+                          model: 'Waterlase iPlus',
+                          youtubeUrl: '',
+                          tip: '',
+                          power: '',
+                          waterAir: '',
+                          summary: '',
+                        });
+                        setIsAddModalOpen(true);
+                      }}
+                      title="로컬 미리보기용 프로토콜 추가"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        backgroundColor: '#0284c7',
+                        color: '#fff',
+                        border: 'none',
+                        padding: '7px 10px',
+                        borderRadius: '8px',
+                        fontWeight: 700,
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Plus size={14} /> 추가
+                    </button>
+                    <button
+                      onClick={handleExportJson}
+                      title="로컬에서 수정한 프로토콜 데이터를 JSON으로 내보내기"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        backgroundColor: '#1b2942',
+                        color: '#cbd5e1',
+                        border: '1px solid #354b6e',
+                        padding: '7px 9px',
+                        borderRadius: '8px',
+                        fontWeight: 600,
+                        fontSize: '0.78rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Download size={13} /> JSON
+                    </button>
+                    <button
+                      onClick={handleResetDefaults}
+                      title="로컬 미리보기 편집 초기화"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: '#1b2942',
+                        color: '#94a3b8',
+                        border: '1px solid #354b6e',
+                        padding: '7px',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <RotateCcw size={14} />
+                    </button>
+                    <button
+                      onClick={handleAdminLogout}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        backgroundColor: '#1e293b',
+                        color: '#f87171',
+                        border: '1px solid rgba(248,113,113,0.35)',
+                        padding: '7px 10px',
+                        borderRadius: '8px',
+                        fontWeight: 600,
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <LogOut size={13} /> 로그아웃
+                    </button>
+                  </>
+                )}
               </>
+            )}
+
+            {/* When Dentist Preview is ON: show ONLY a subtle Lock button identical to public view (zero leak of admin/sales UI!) */}
+            {!IS_OFFLINE_CLIENT && isAdmin && dentistPreview && (
+              <button
+                onClick={() => setDentistPreview(false)}
+                title="영업 모드로 복귀"
+                aria-label="영업 모드로 복귀"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  backgroundColor: '#131e33',
+                  color: '#94a3b8',
+                  border: '1px solid #2e4263',
+                  padding: '7px 10px',
+                  borderRadius: '8px',
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Lock size={13} /> 영업/관리자
+              </button>
             )}
 
             {!IS_OFFLINE && !isAdmin && (
@@ -783,14 +832,14 @@ export default function App() {
                   backgroundColor: '#131e33',
                   color: '#cbd5e1',
                   border: '1px solid #2e4263',
-                  padding: '8px 12px',
+                  padding: '7px 10px',
                   borderRadius: '8px',
                   fontWeight: 600,
-                  fontSize: '0.81rem',
+                  fontSize: '0.8rem',
                   cursor: 'pointer',
                 }}
               >
-                <Lock size={14} /> 영업/관리자
+                <Lock size={13} /> 영업/관리자
               </button>
             )}
           </div>
@@ -798,18 +847,51 @@ export default function App() {
       </header>
 
       {/* Main */}
-      <main style={{ flex: 1, maxWidth: '1560px', width: '100%', margin: '0 auto', padding: '22px 24px 48px' }}>
+      <main className="hub-main" style={{ flex: 1, maxWidth: '1560px', width: '100%', margin: '0 auto', padding: '18px 24px 48px' }}>
+        {/* First-visit slim onboarding banner */}
+        {showWelcome && (
+          <div
+            style={{
+              backgroundColor: 'rgba(14, 165, 233, 0.1)',
+              border: '1px solid rgba(56, 189, 248, 0.28)',
+              borderRadius: '12px',
+              padding: '10px 14px',
+              marginBottom: '14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+              fontSize: '0.8rem',
+              color: '#e2e8f0',
+              lineHeight: 1.5,
+            }}
+          >
+            <div>
+              <strong style={{ color: '#38bdf8' }}>처음 오셨나요? </strong>
+              5대 카테고리에서 카드를 누르면 <strong>임상 영상·단계별 세팅·임상 포인트</strong>가 열리고, 민트색{' '}
+              <span style={{ color: '#2dd4bf', fontWeight: 700 }}>팁 배지(MZ6 ↗)</span>를 누르면 팁 사진과 사양을 바로 볼 수 있습니다.
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                onClick={() => setIsHelpOpen(true)}
+                style={{ padding: '4px 10px', borderRadius: '7px', border: '1px solid rgba(56,189,248,0.45)', backgroundColor: 'rgba(56,189,248,0.16)', color: '#38bdf8', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
+              >
+                1분 사용법
+              </button>
+              <button
+                onClick={handleDismissWelcome}
+                style={{ padding: '4px 8px', borderRadius: '7px', border: '1px solid #354b6e', backgroundColor: 'transparent', color: '#94a3b8', fontSize: '0.76rem', cursor: 'pointer' }}
+              >
+                닫기
+              </button>
+            </div>
+          </div>
+        )}
         {activeTab === 'protocols' ? (
           <>
-            {/* 5 Categories */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                gap: '10px',
-                marginBottom: '16px',
-              }}
-            >
+            {/* 5 Categories (Horizontal swipe strip on mobile, 6-col grid on desktop) */}
+            <div className="hub-categories">
               {CATEGORY_META.map((cat) => {
                 const active = selectedCategory === cat.key;
                 const lineupCnt = cat.key === '전체' ? LINEUPS.length : LINEUPS.filter((l) => l.category === cat.key).length;
@@ -817,40 +899,73 @@ export default function App() {
                 return (
                   <button
                     key={cat.key}
+                    className="hub-cat-btn"
                     onClick={() => setSelectedCategory(cat.key)}
                     style={{
-                      textAlign: 'left',
-                      padding: '12px 14px',
-                      borderRadius: '12px',
                       border: active ? '1px solid #38bdf8' : '1px solid #24344f',
                       backgroundColor: active ? 'rgba(2, 132, 199, 0.2)' : '#131e33',
                       color: active ? '#f8fafc' : '#cbd5e1',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '3px',
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                      <span style={{ fontSize: '0.84rem', fontWeight: 700, color: active ? '#38bdf8' : '#f1f5f9' }}>{cat.short}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: active ? '#38bdf8' : '#f1f5f9' }}>{cat.short}</span>
                       <span
                         style={{
-                          fontSize: '0.72rem',
+                          fontSize: '0.7rem',
                           fontWeight: 700,
-                          padding: '1px 7px',
+                          padding: '1px 6px',
                           borderRadius: '999px',
                           backgroundColor: active ? '#0284c7' : '#1e2f4d',
                           color: active ? '#fff' : '#94a3b8',
                         }}
                       >
-                        {viewMode === 'lineup' && !isSearching ? `${lineupCnt}대표` : protoCnt}
+                        {viewMode === 'lineup' && !isSearching ? lineupCnt : protoCnt}
                       </span>
                     </div>
-                    <span style={{ fontSize: '0.74rem', color: active ? '#bae6fd' : '#8da0bc' }}>{cat.ko}</span>
+                    <span className="hub-cat-ko" style={{ fontSize: '0.73rem', color: active ? '#bae6fd' : '#8da0bc' }}>{cat.ko}</span>
                   </button>
                 );
               })}
             </div>
+
+            {/* Clear Search Mode Banner */}
+            {isSearching && (
+              <div
+                style={{
+                  backgroundColor: 'rgba(56,189,248,0.12)',
+                  border: '1px solid rgba(56,189,248,0.35)',
+                  borderRadius: '10px',
+                  padding: '9px 14px',
+                  marginBottom: '14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                  fontSize: '0.82rem',
+                }}
+              >
+                <div>
+                  <strong style={{ color: '#38bdf8' }}>‘{searchQuery.trim()}’</strong> 검색 결과{' '}
+                  <strong>{filteredFlatProtocols.length}건</strong> (전체 세부 술식 기준)
+                </div>
+                <button
+                  onClick={() => setSearchQuery('')}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '7px',
+                    border: '1px solid rgba(56,189,248,0.45)',
+                    backgroundColor: '#131e33',
+                    color: '#38bdf8',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  검색 지우기 · 대표 라인업으로 복귀
+                </button>
+              </div>
+            )}
 
             {/* View Switcher Bar */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '18px' }}>
@@ -888,9 +1003,9 @@ export default function App() {
               </div>
             </div>
 
-            {/* Default 12-Lineup Card Grid (Uniform 16:9 Height!) */}
+            {/* Default 12-Lineup Card Grid */}
             {!effectiveFlatView ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '18px' }}>
+              <div className="hub-lineup-grid">
                 {lineupCards.map(({ lineup, items, videoItems, primary, tips }) => (
                   <div
                     key={lineup.id}
@@ -923,7 +1038,7 @@ export default function App() {
                               left: '10px',
                               backgroundColor: 'rgba(2, 132, 199, 0.92)',
                               color: '#fff',
-                              fontSize: '0.72rem',
+                              fontSize: '0.71rem',
                               fontWeight: 700,
                               padding: '3px 9px',
                               borderRadius: '6px',
@@ -933,6 +1048,22 @@ export default function App() {
                             }}
                           >
                             <Film size={12} /> 한국어 임상 영상 {videoItems.length > 1 ? `${videoItems.length}편` : ''}
+                          </span>
+                          <span
+                            style={{
+                              position: 'absolute',
+                              top: '10px',
+                              right: '10px',
+                              backgroundColor: 'rgba(11, 18, 32, 0.85)',
+                              border: '1px solid #2b3e5c',
+                              color: '#cbd5e1',
+                              fontSize: '0.69rem',
+                              fontWeight: 700,
+                              padding: '3px 8px',
+                              borderRadius: '999px',
+                            }}
+                          >
+                            프로토콜 {items.length}건
                           </span>
                           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <div
@@ -957,84 +1088,82 @@ export default function App() {
                             position: 'absolute',
                             inset: 0,
                             background: 'linear-gradient(135deg, #13254b 0%, #0d1930 60%, #0f2537 100%)',
-                            padding: '16px',
+                            padding: '14px 16px',
                             display: 'flex',
                             flexDirection: 'column',
                             justifyContent: 'space-between',
                           }}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontSize: '0.71rem', fontWeight: 700, color: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.14)', border: '1px solid rgba(56,189,248,0.3)', padding: '3px 9px', borderRadius: '6px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.14)', border: '1px solid rgba(56,189,248,0.3)', padding: '3px 9px', borderRadius: '6px' }}>
                               📋 임상 프로토콜 가이드
                             </span>
-                            <span style={{ fontSize: '0.7rem', color: '#64748b' }}>영상 업데이트 예정</span>
+                            <span style={{ fontSize: '0.69rem', fontWeight: 700, color: '#cbd5e1', backgroundColor: 'rgba(11,18,32,0.75)', border: '1px solid #2b3e5c', padding: '3px 8px', borderRadius: '999px' }}>
+                              프로토콜 {items.length}건
+                            </span>
                           </div>
-                          <div>
-                            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#e2e8f0', lineHeight: 1.25 }}>
-                              {lineup.title}
+                          {primary && (
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: 'rgba(11,18,32,0.6)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: '10px', padding: '10px 12px' }}>
+                              <div>
+                                <div style={{ fontSize: '0.68rem', color: '#8da0bc', marginBottom: '2px' }}>대표 출력 / Hz</div>
+                                <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#38bdf8' }}>{primary.power}</div>
+                              </div>
+                              <div>
+                                <div style={{ fontSize: '0.68rem', color: '#8da0bc', marginBottom: '2px' }}>Water / Air</div>
+                                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#e2e8f0' }}>{primary.waterAir}</div>
+                              </div>
                             </div>
-                            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '4px' }}>
-                              {primary ? `${primary.power} · ${primary.waterAir}` : lineup.ko}
-                            </div>
-                          </div>
+                          )}
                         </div>
                       )}
-                      <span
-                        style={{
-                          position: 'absolute',
-                          bottom: '10px',
-                          right: '10px',
-                          backgroundColor: 'rgba(11, 18, 32, 0.85)',
-                          border: '1px solid #2b3e5c',
-                          color: '#cbd5e1',
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          padding: '3px 8px',
-                          borderRadius: '999px',
-                        }}
-                      >
-                        연관 프로토콜 {items.length}건
-                      </span>
                     </div>
 
                     {/* Lineup Body */}
-                    <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                    <div style={{ padding: '15px 16px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
                       <div>
                         <div style={{ fontSize: '0.71rem', fontWeight: 700, color: '#38bdf8', marginBottom: '3px' }}>
                           {lineup.category}
                         </div>
-                        <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#f8fafc', lineHeight: 1.3 }}>
+                        <h3 style={{ margin: 0, fontSize: '1.06rem', fontWeight: 800, color: '#f8fafc', lineHeight: 1.3 }}>
                           {lineup.title}
                         </h3>
-                        <div style={{ fontSize: '0.8rem', color: '#8da0bc', marginTop: '3px' }}>{lineup.ko}</div>
+                        <div style={{ fontSize: '0.79rem', color: '#8da0bc', marginTop: '3px' }}>{lineup.ko}</div>
                       </div>
 
-                      {/* Linked Sub-Protocols Pills */}
-                      <div style={{ backgroundColor: '#0e1729', border: '1px solid #1e2d47', borderRadius: '10px', padding: '10px 11px' }}>
-                        <div style={{ fontSize: '0.71rem', fontWeight: 700, color: '#64748b', marginBottom: '7px', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                          <Layers size={12} color="#38bdf8" /> 연결된 임상 프로토콜 (클릭 시 바로 열기)
+                      {/* Linked Sub-Protocols (if >1 show pills; if 1 show crisp summary to avoid 3x title duplication) */}
+                      {items.length > 1 ? (
+                        <div style={{ backgroundColor: '#0e1729', border: '1px solid #1e2d47', borderRadius: '10px', padding: '10px 11px' }}>
+                          <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', marginBottom: '7px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                            <Layers size={12} color="#38bdf8" /> 연결된 세부 프로토콜 ({items.length})
+                          </div>
+                          <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                            {items.map((sub) => (
+                              <button
+                                key={sub.id}
+                                onClick={(e) => { e.stopPropagation(); setActiveProtocolId(sub.id); }}
+                                style={{
+                                  fontSize: '0.73rem',
+                                  fontWeight: sub.youtubeId ? 700 : 500,
+                                  padding: '4px 8px',
+                                  borderRadius: '7px',
+                                  border: sub.youtubeId ? '1px solid rgba(56,189,248,0.45)' : '1px solid #263959',
+                                  backgroundColor: sub.youtubeId ? 'rgba(56,189,248,0.14)' : '#15233b',
+                                  color: sub.youtubeId ? '#38bdf8' : '#cbd5e1',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {sub.youtubeId ? '🎬 ' : ''}{sub.title}
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-                          {items.map((sub) => (
-                            <button
-                              key={sub.id}
-                              onClick={(e) => { e.stopPropagation(); setActiveProtocolId(sub.id); }}
-                              style={{
-                                fontSize: '0.74rem',
-                                fontWeight: sub.youtubeId ? 700 : 500,
-                                padding: '4px 9px',
-                                borderRadius: '7px',
-                                border: sub.youtubeId ? '1px solid rgba(56,189,248,0.45)' : '1px solid #263959',
-                                backgroundColor: sub.youtubeId ? 'rgba(56,189,248,0.14)' : '#15233b',
-                                color: sub.youtubeId ? '#38bdf8' : '#cbd5e1',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              {sub.youtubeId ? '🎬 ' : ''}{sub.title}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                      ) : (
+                        primary && (
+                          <p style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.55, color: '#cbd5e1', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                            {primary.summary}
+                          </p>
+                        )
+                      )}
 
                       {/* Bottom Tips + Copy */}
                       <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', paddingTop: '4px' }}>
@@ -1043,7 +1172,7 @@ export default function App() {
                             <button
                               key={tCode}
                               onClick={(e) => { e.stopPropagation(); handleSelectTipByCode(tCode); }}
-                              title={`${tCode} 팁 사양 보기`}
+                              title={`${tCode} 팁 사진·사양 보기`}
                               style={{
                                 fontSize: '0.72rem',
                                 fontWeight: 700,
@@ -1055,7 +1184,7 @@ export default function App() {
                                 cursor: 'pointer',
                               }}
                             >
-                              {tCode}
+                              {tCode} ↗
                             </button>
                           ))}
                         </div>
@@ -1067,7 +1196,7 @@ export default function App() {
                               display: 'flex',
                               alignItems: 'center',
                               gap: '4px',
-                              fontSize: '0.74rem',
+                              fontSize: '0.73rem',
                               fontWeight: 600,
                               padding: '5px 9px',
                               borderRadius: '7px',
@@ -1079,7 +1208,7 @@ export default function App() {
                             }}
                           >
                             {copiedId === primary.id ? <Check size={12} /> : <Copy size={12} />}
-                            {copiedId === primary.id ? '복사됨' : '대표 세팅 복사'}
+                            {copiedId === primary.id ? '복사됨' : '세팅 복사'}
                           </button>
                         )}
                       </div>
@@ -1140,7 +1269,7 @@ export default function App() {
                     <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                         <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#38bdf8' }}>{item.subGroup || item.category}</span>
-                        {!IS_OFFLINE && isAdmin && !item.salesOnly && (
+                        {!IS_OFFLINE && showSalesLayer && !item.salesOnly && (
                           <div style={{ display: 'flex', gap: '4px' }}>
                             <button onClick={(e) => handleOpenEdit(item, e)} title="로컬 수정" style={{ background: '#1e2f4d', border: 'none', color: '#94a3b8', padding: '4px 6px', borderRadius: '6px', cursor: 'pointer' }}>
                               <Edit3 size={13} />
@@ -1185,7 +1314,7 @@ export default function App() {
                                 onClick={(e) => { e.stopPropagation(); handleSelectTipByCode(tCode); }}
                                 style={{ fontSize: '0.72rem', fontWeight: 700, padding: '3px 8px', borderRadius: '6px', backgroundColor: 'rgba(45, 212, 191, 0.12)', border: '1px solid rgba(45, 212, 191, 0.32)', color: '#2dd4bf', cursor: 'pointer' }}
                               >
-                                {tCode}
+                                {tCode} ↗
                               </button>
                             )
                           )}
@@ -1243,7 +1372,7 @@ export default function App() {
               })}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '16px' }}>
+            <div className="hub-tips-grid">
               {filteredTips.map((tip) => (
                 <div
                   key={tip.id}
@@ -1342,6 +1471,11 @@ export default function App() {
       {/* Verification Memos Modal */}
       {!IS_OFFLINE_CLIENT && isMemoOpen && showSalesLayer && (
         <MemoModal memos={memos} onClose={() => setIsMemoOpen(false)} />
+      )}
+
+      {/* 1-Min Help Guide Modal */}
+      {isHelpOpen && (
+        <HelpModal showSalesLayer={showSalesLayer} onClose={() => setIsHelpOpen(false)} />
       )}
 
       {/* Server-Auth Admin Login Modal */}

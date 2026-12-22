@@ -205,7 +205,7 @@ export default function ProtocolModal({
         >
           {/* Left Pane */}
           <div
-            className="modal-left-pane"
+            className="modal-left-pane modal-pane-pad"
             style={{
               padding: '20px 22px',
               borderRight: '1px solid #24344f',
@@ -309,7 +309,7 @@ export default function ProtocolModal({
                 </button>
               </div>
 
-              <div style={{ overflowX: 'auto' }}>
+              <div className="proto-table-desktop">
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.81rem' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#132038', color: '#94a3b8', textAlign: 'left' }}>
@@ -342,7 +342,7 @@ export default function ProtocolModal({
                               }}
                               title={`${row.tip} 팁 사양 보기`}
                             >
-                              {row.tip}
+                              {row.tip} ↗
                             </button>
                           ) : (
                             <span style={{ color: '#94a3b8' }}>{row.tip}</span>
@@ -353,6 +353,54 @@ export default function ProtocolModal({
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Mobile Stacked Cards (zero clipping on 390px) */}
+              <div className="proto-cards-mobile">
+                {(protocol.protocolRows || []).map((row, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      backgroundColor: '#132038',
+                      border: '1px solid #24344f',
+                      borderRadius: '10px',
+                      padding: '10px 12px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#f8fafc' }}>{row.step}</div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.78rem' }}>
+                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>{row.power}</span>
+                      <span style={{ color: '#64748b' }}>·</span>
+                      <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{row.hz}</span>
+                      <span style={{ color: '#64748b' }}>·</span>
+                      {row.tip && row.tip !== '확인 필요' && row.tip !== '장비 화면 기준' ? (
+                        <button
+                          onClick={() => onSelectTip(row.tip)}
+                          style={{
+                            backgroundColor: 'rgba(45,212,191,0.14)',
+                            color: '#2dd4bf',
+                            border: '1px solid rgba(45,212,191,0.35)',
+                            borderRadius: '6px',
+                            padding: '2px 8px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {row.tip} ↗
+                        </button>
+                      ) : (
+                        <span style={{ color: '#94a3b8' }}>{row.tip}</span>
+                      )}
+                    </div>
+                    {row.note && (
+                      <div style={{ fontSize: '0.76rem', color: '#94a3b8', lineHeight: 1.5 }}>{row.note}</div>
+                    )}
+                  </div>
+                ))}
               </div>
 
               {protocol.protocolNote && (
@@ -393,7 +441,7 @@ export default function ProtocolModal({
           </div>
 
           {/* Right Pane */}
-          <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '18px', backgroundColor: '#0e1729' }}>
+          <div className="modal-pane-pad" style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '18px', backgroundColor: '#0e1729' }}>
             {protocol.headline && (
               <p style={{ margin: 0, fontSize: '1.03rem', fontWeight: 700, lineHeight: 1.45, color: '#f8fafc' }}>
                 {protocol.headline}
