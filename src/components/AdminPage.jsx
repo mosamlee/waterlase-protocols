@@ -167,20 +167,35 @@ export default function AdminPage({
     }
   };
 
-  // Real-time dry-run preview for Excel bulk paste
+  // Real-time dry-run preview for Excel / Google Sheets bulk paste
+  // Supports both [user_id, name, team] and MEGAGEN AllowedUsers [department, name, userId, ...]
   const bulkPreview = useMemo(() => {
     const existingSet = new Set(users.map((u) => u.user_id.toLowerCase()));
     const seen = new Set();
+    const isAsciiId = (val) => /^[a-z0-9][a-z0-9._-]*$/i.test(val);
     return bulkText
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean)
+      .filter((line) => {
+        const lower = line.toLowerCase();
+        return !(lower.startsWith('department') || lower.startsWith('user_id') || lower.startsWith('아이디') || lower.startsWith('부서'));
+      })
       .map((line) => {
         const parts = line.split(/[,\t]+/).map((s) => s.trim());
-        const uid = (parts[0] || '').toLowerCase();
-        const status = !uid ? 'invalid' : existingSet.has(uid) ? 'exists' : seen.has(uid) ? 'dup' : 'new';
-        if (uid) seen.add(uid);
-        return { user_id: uid, name: parts[1] || uid, team: parts[2] || '', status };
+        const isSheetOrder = parts.length >= 3 && !isAsciiId(parts[0]) && isAsciiId(parts[2]);
+        const uid = (isSheetOrder ? parts[2] : parts[0] || '').toLowerCase();
+        const name = isSheetOrder ? parts[1] : (parts[1] || uid);
+        const team = isSheetOrder ? parts[0] : (parts[2] || '');
+        const status = !uid || !isAsciiId(uid)
+          ? 'invalid'
+          : existingSet.has(uid)
+            ? 'exists'
+            : seen.has(uid)
+              ? 'dup'
+              : 'new';
+        if (uid && isAsciiId(uid)) seen.add(uid);
+        return { user_id: uid, name: name || uid, team, status };
       });
   }, [bulkText, users]);
 
