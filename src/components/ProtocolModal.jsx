@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers, FileImage, Download, FolderDown, Star, Share2 } from 'lucide-react';
 import BROCHURES from '../data/brochures.json';
 import BrochureLightbox from './BrochureLightbox';
-import { shareOrDownloadProtocolCard } from '../utils/protocolCardImage';
+import SharePreviewModal from './SharePreviewModal';
 
 const EVIDENCE_BADGE = {
   ok: { label: '확인됨', bg: 'rgba(34, 197, 94, 0.16)', color: '#4ade80', border: 'rgba(34, 197, 94, 0.35)' },
@@ -31,27 +31,8 @@ export default function ProtocolModal({
   isOffline,
 }) {
   const [activeBrochureView, setActiveBrochureView] = useState(null);
-  const [exportingCard, setExportingCard] = useState(false);
-  const [cardToast, setCardToast] = useState('');
+  const [sharePreviewMode, setSharePreviewMode] = useState(null); // null | 'image' | 'ment'
   if (!protocol) return null;
-
-  const handleExportCard = async () => {
-    if (exportingCard) return;
-    setExportingCard(true);
-    setCardToast('');
-    try {
-      const result = await shareOrDownloadProtocolCard(protocol, { preferShare: window.innerWidth <= 768 });
-      if (result === 'shared') setCardToast('공유 완료 ✓');
-      else if (result === 'downloaded') setCardToast('이미지 저장됨 ✓');
-      if (onCardExported && result !== 'cancelled') onCardExported(protocol);
-      setTimeout(() => setCardToast(''), 2200);
-    } catch {
-      setCardToast('생성 실패');
-      setTimeout(() => setCardToast(''), 2200);
-    } finally {
-      setExportingCard(false);
-    }
-  };
 
   const linkedBrochures = BROCHURES.filter(
     (b) => (protocol.brochureIds || []).includes(b.id)
@@ -151,29 +132,30 @@ export default function ProtocolModal({
                 {isFavorite ? '찜함' : '즐겨찾기'}
               </button>
             )}
-            <button
-              onClick={handleExportCard}
-              disabled={exportingCard}
-              title="원장님께 카톡·문자로 바로 전달할 수 있는 임상 요약 이미지(PNG) 저장/공유"
-              style={{
-                backgroundColor: cardToast ? 'rgba(34, 197, 94, 0.2)' : 'rgba(13, 148, 136, 0.22)',
-                border: cardToast ? '1px solid rgba(34, 197, 94, 0.5)' : '1px solid rgba(45, 212, 191, 0.45)',
-                color: cardToast ? '#4ade80' : '#2dd4bf',
-                borderRadius: '9px',
-                height: '36px',
-                padding: '0 11px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                fontSize: '0.79rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <Share2 size={14} />
-              {exportingCard ? '이미지 생성 중...' : cardToast || '원장님 전달 이미지'}
-            </button>
+            {import.meta.env.VITE_HUB_MODE !== 'offline-client' && showSalesLayer && (
+              <button
+                onClick={() => setSharePreviewMode('image')}
+                title="원장님께 카톡·문자로 바로 전달할 수 있는 임상 요약 이미지(PNG) 미리보기"
+                style={{
+                  backgroundColor: 'rgba(13, 148, 136, 0.22)',
+                  border: '1px solid rgba(45, 212, 191, 0.45)',
+                  color: '#2dd4bf',
+                  borderRadius: '9px',
+                  height: '36px',
+                  padding: '0 11px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  fontSize: '0.79rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Share2 size={14} />
+                원장님 전달 이미지
+              </button>
+            )}
             <button
               onClick={onPrev}
               title="이전 술식 (←)"
@@ -630,12 +612,6 @@ export default function ProtocolModal({
 
           {/* Right Pane */}
           <div className="modal-pane-pad" style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '18px', backgroundColor: '#0e1729' }}>
-            {protocol.headline && (
-              <p style={{ margin: 0, fontSize: '1.03rem', fontWeight: 700, lineHeight: 1.45, color: '#f8fafc' }}>
-                {protocol.headline}
-              </p>
-            )}
-
             <div>
               <h4 style={{ margin: '0 0 10px 0', fontSize: '0.87rem', fontWeight: 700, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Sparkles size={15} /> 임상 포인트 · 절차 가이드
@@ -679,7 +655,7 @@ export default function ProtocolModal({
                         🔒 원장님 상담 멘트 (사내 영업 전용)
                       </h4>
                       <button
-                        onClick={() => onCopyMent(protocol)}
+                        onClick={() => setSharePreviewMode('ment')}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -769,6 +745,18 @@ export default function ProtocolModal({
           brochure={activeBrochureView.brochure}
           initialSide={activeBrochureView.side}
           onClose={() => setActiveBrochureView(null)}
+        />
+      )}
+
+      {import.meta.env.VITE_HUB_MODE !== 'offline-client' && showSalesLayer && sharePreviewMode && (
+        <SharePreviewModal
+          protocol={protocol}
+          mode={sharePreviewMode}
+          onClose={() => setSharePreviewMode(null)}
+          onCompleted={(evtType, item) => {
+            if (evtType === 'card_share' && onCardExported) onCardExported(item);
+            if (evtType === 'ment_copy' && onCopyMent) onCopyMent(item);
+          }}
         />
       )}
     </div>

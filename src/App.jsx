@@ -25,7 +25,7 @@ const IS_OFFLINE_SALES = HUB_MODE === 'offline-sales';
 const IS_OFFLINE = IS_OFFLINE_CLIENT || IS_OFFLINE_SALES;
 
 const WEBHARD_DOWNLOAD_URL = 'https://webhard.imegagen.com:5001/sharing/e99B9RnxF';
-const PROTO_STORAGE_KEY = 'waterlase_protocols_hub_v6';
+const PROTO_STORAGE_KEY = 'waterlase_protocols_hub_v7';
 const GUIDE_STORAGE_KEY = 'waterlase_guides_hub_v5';
 const SALES_SESSION_KEY = 'waterlase_sales_session_v5';
 const ADMIN_SESSION_KEY = 'waterlase_admin_pw_v5';

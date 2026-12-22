@@ -7,8 +7,8 @@ import {
 import ProtocolModal from './ProtocolModal';
 import TipModal from './TipModal';
 import MemoModal from './MemoModal';
+import SharePreviewModal from './SharePreviewModal';
 import { makeTipFallbackSvg } from '../utils/tipFallback';
-import { shareOrDownloadProtocolCard } from '../utils/protocolCardImage';
 
 const FAV_CACHE_PREFIX = 'waterlase_sales_favs_v1_';
 const REQUEST_TYPES = [
@@ -70,7 +70,7 @@ export default function SalesPage({
   const [isMemoOpen, setIsMemoOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [copiedMentId, setCopiedMentId] = useState(null);
-  const [sharedCardId, setSharedCardId] = useState(null);
+  const [cardSharePreview, setCardSharePreview] = useState(null); // { protocol, mode: 'image' | 'ment' }
 
   // Favorites (DB-synced across PC & mobile + localStorage cache)
   const [favorites, setFavorites] = useState(() => {
@@ -217,16 +217,9 @@ export default function SalesPage({
     }
   };
 
-  const handleQuickShareCard = async (p, e) => {
+  const handleQuickShareCard = (p, e) => {
     if (e) e.stopPropagation();
-    try {
-      const res = await shareOrDownloadProtocolCard(p, { preferShare: window.innerWidth <= 768 });
-      if (res !== 'cancelled') {
-        setSharedCardId(p.id);
-        track('card_share', p.id, p.title);
-        setTimeout(() => setSharedCardId(null), 2000);
-      }
-    } catch { /* ignore */ }
+    setCardSharePreview({ protocol: p, mode: 'image' });
   };
 
   const handleLogin = async (e) => {
@@ -582,25 +575,22 @@ export default function SalesPage({
                       {!p.youtubeId && (
                         <button
                           onClick={(e) => handleQuickShareCard(p, e)}
-                          title="원장님께 보낼 임상 요약 이미지(PNG) 저장/공유"
-                          style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, padding: '4px 8px', borderRadius: '7px', border: '1px solid rgba(45,212,191,0.45)', backgroundColor: sharedCardId === p.id ? 'rgba(34,197,94,0.2)' : 'rgba(13,148,136,0.16)', color: sharedCardId === p.id ? '#4ade80' : '#2dd4bf', cursor: 'pointer' }}
+                          title="원장님께 보낼 임상 요약 이미지(PNG) 미리보기 · 공유"
+                          style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', fontWeight: 700, padding: '4px 8px', borderRadius: '7px', border: '1px solid rgba(45,212,191,0.45)', backgroundColor: 'rgba(13,148,136,0.16)', color: '#2dd4bf', cursor: 'pointer', whiteSpace: 'nowrap' }}
                         >
-                          <Share2 size={12} /> {sharedCardId === p.id ? '저장됨' : '이미지 전달'}
+                          <Share2 size={12} /> 이미지 전달
                         </button>
                       )}
                       {p.salesMent && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          copyText(`[${p.title}]\n${p.headline || ''}\n\n${p.salesMent}`);
-                          setCopiedMentId(p.id);
-                          track('ment_copy', p.id, p.title);
-                          setTimeout(() => setCopiedMentId(null), 1800);
+                          setCardSharePreview({ protocol: p, mode: 'ment' });
                         }}
                         style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.73rem', fontWeight: 700, padding: '5px 9px', borderRadius: '7px', border: '1px solid rgba(229,184,92,0.45)', backgroundColor: copiedMentId === p.id ? 'rgba(34,197,94,0.2)' : 'rgba(229,184,92,0.14)', color: copiedMentId === p.id ? '#4ade80' : '#e5b85c', cursor: 'pointer', whiteSpace: 'nowrap' }}
                       >
                         {copiedMentId === p.id ? <Check size={12} /> : <Copy size={12} />}
-                        {copiedMentId === p.id ? '복사됨' : '멘트 복사'}
+                        {copiedMentId === p.id ? '복사됨' : '멘트 전달'}
                       </button>
                     )}
                     </div>
@@ -729,6 +719,21 @@ export default function SalesPage({
       />
 
       {isMemoOpen && <MemoModal memos={memos} onClose={() => setIsMemoOpen(false)} />}
+
+      {cardSharePreview && (
+        <SharePreviewModal
+          protocol={cardSharePreview.protocol}
+          mode={cardSharePreview.mode}
+          onClose={() => setCardSharePreview(null)}
+          onCompleted={(evtType, item) => {
+            if (evtType === 'ment_copy') {
+              setCopiedMentId(item.id);
+              setTimeout(() => setCopiedMentId(null), 1800);
+            }
+            track(evtType, item.id, item.title);
+          }}
+        />
+      )}
 
       {/* Clinical Material Request Modal */}
       {isReqOpen && (
