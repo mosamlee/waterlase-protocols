@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Play, Search, Activity, X, Copy, Check, FolderDown,
-  Wrench, BookOpen, Film, Layers, HelpCircle, Video
+  Wrench, BookOpen, Film, Layers, HelpCircle, Video, FileImage, Download
 } from 'lucide-react';
 import ProtocolModal from './components/ProtocolModal';
 import TipModal from './components/TipModal';
 import HelpModal from './components/HelpModal';
+import BrochureLightbox from './components/BrochureLightbox';
 import SalesPage from './components/SalesPage';
 import AdminPage from './components/AdminPage';
 import { makeTipFallbackSvg } from './utils/tipFallback';
@@ -14,6 +15,7 @@ import LINEUPS from './data/lineups.json';
 import PUBLIC_PROTOCOLS from './data/clientProtocols.json';
 import PUBLIC_TIPS from './data/clientTips.json';
 import PUBLIC_GUIDES from './data/guides.json';
+import BROCHURES from './data/brochures.json';
 import OFFLINE_SALES_OVERLAY from 'virtual:sales-overlay';
 import TIP_IMAGE_CACHE from 'virtual:tip-image-cache';
 
@@ -23,7 +25,7 @@ const IS_OFFLINE_SALES = HUB_MODE === 'offline-sales';
 const IS_OFFLINE = IS_OFFLINE_CLIENT || IS_OFFLINE_SALES;
 
 const WEBHARD_DOWNLOAD_URL = 'https://webhard.imegagen.com:5001/sharing/e99B9RnxF';
-const PROTO_STORAGE_KEY = 'waterlase_protocols_hub_v4';
+const PROTO_STORAGE_KEY = 'waterlase_protocols_hub_v5';
 const GUIDE_STORAGE_KEY = 'waterlase_guides_hub_v5';
 const SALES_SESSION_KEY = 'waterlase_sales_session_v5';
 const ADMIN_SESSION_KEY = 'waterlase_admin_pw_v5';
@@ -277,6 +279,7 @@ export default function App() {
 
   const [activeProtocolId, setActiveProtocolId] = useState(null);
   const [activeGuide, setActiveGuide] = useState(null);
+  const [activeBrochure, setActiveBrochure] = useState(null);
   const [activeTip, setActiveTip] = useState(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
@@ -308,9 +311,11 @@ export default function App() {
         const items = visibleProtocols.filter((p) => p.lineupId === lineup.id);
         const videoItems = items.filter((p) => p.youtubeId);
         const primary = videoItems[0] || items.find((p) => p.isPrimary) || items[0] || null;
+        const presetThumb = items.find((p) => p.presetImage)?.presetImage || null;
+        const brochureCount = new Set(items.flatMap((p) => p.brochureIds || [])).size;
         const tipSet = new Set();
         items.forEach((p) => (p.tips || []).forEach((t) => tipSet.add(t)));
-        return { lineup, items, videoItems, primary, tips: Array.from(tipSet).slice(0, 4) };
+        return { lineup, items, videoItems, primary, presetThumb, brochureCount, tips: Array.from(tipSet).slice(0, 4) };
       })
       .filter((c) => c.items.length > 0);
   }, [visibleProtocols, selectedCategory]);
@@ -318,11 +323,19 @@ export default function App() {
   const filteredGuides = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return visibleGuides.filter((g) => {
-      if (guideFilter !== 'all' && g.group !== guideFilter) return false;
+      if (guideFilter !== 'all' && guideFilter !== 'brochures' && g.group !== guideFilter) return false;
       if (!q) return true;
       return `${g.title} ${g.subtitle} ${g.model} ${g.lang}`.toLowerCase().includes(q);
     });
   }, [visibleGuides, guideFilter, searchQuery]);
+
+  const filteredBrochures = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return BROCHURES;
+    return BROCHURES.filter((b) =>
+      `${b.title} ${b.enTitle} ${b.subtitle} ${b.category}`.toLowerCase().includes(q)
+    );
+  }, [searchQuery]);
 
   const filteredTips = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -676,7 +689,7 @@ export default function App() {
 
             {!effectiveFlatView ? (
               <div className="hub-lineup-grid">
-                {lineupCards.map(({ lineup, items, videoItems, primary, tips }) => (
+                {lineupCards.map(({ lineup, items, videoItems, primary, presetThumb, brochureCount, tips }) => (
                   <div
                     key={lineup.id}
                     className="hub-card"
@@ -692,13 +705,30 @@ export default function App() {
                             <Film size={12} /> 한국어 임상 영상 {videoItems.length > 1 ? `${videoItems.length}편` : ''}
                           </span>
                           <span style={{ position: 'absolute', top: '10px', right: '10px', backgroundColor: 'rgba(11, 18, 32, 0.85)', border: '1px solid #2b3e5c', color: '#cbd5e1', fontSize: '0.69rem', fontWeight: 700, padding: '3px 8px', borderRadius: '999px' }}>
-                            프로토콜 {items.length}건
+                            프로토콜 {items.length}건{!IS_OFFLINE && brochureCount > 0 ? ` · 브로셔 ${brochureCount}` : ''}
                           </span>
                           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <div style={{ width: '50px', height: '50px', borderRadius: '50%', backgroundColor: 'rgba(14, 165, 233, 0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 20px rgba(0,0,0,0.5)' }}>
                               <Play size={22} color="#fff" fill="#fff" style={{ marginLeft: '3px' }} />
                             </div>
                           </div>
+                        </>
+                      ) : presetThumb && !IS_OFFLINE ? (
+                        <>
+                          <img src={presetThumb} alt={`${lineup.title} iPlus 장비 프리셋`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.92 }} />
+                          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(11,18,32,0.45) 0%, transparent 48%, rgba(11,18,32,0.9) 100%)' }} />
+                          <span style={{ position: 'absolute', top: '10px', left: '10px', backgroundColor: 'rgba(15, 118, 110, 0.92)', color: '#fff', fontSize: '0.71rem', fontWeight: 700, padding: '3px 9px', borderRadius: '6px' }}>
+                            🖥️ iPlus 장비 프리셋
+                          </span>
+                          <span style={{ position: 'absolute', top: '10px', right: '10px', backgroundColor: 'rgba(11, 18, 32, 0.85)', border: '1px solid #2b3e5c', color: '#cbd5e1', fontSize: '0.69rem', fontWeight: 700, padding: '3px 8px', borderRadius: '999px' }}>
+                            프로토콜 {items.length}건{brochureCount > 0 ? ` · 브로셔 ${brochureCount}` : ''}
+                          </span>
+                          {primary && (
+                            <div style={{ position: 'absolute', left: '10px', right: '10px', bottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', backgroundColor: 'rgba(11,18,32,0.78)', border: '1px solid rgba(56,189,248,0.28)', borderRadius: '8px', padding: '6px 10px', fontSize: '0.74rem' }}>
+                              <span style={{ color: '#38bdf8', fontWeight: 800 }}>{primary.power}</span>
+                              <span style={{ color: '#cbd5e1', fontWeight: 600 }}>{primary.waterAir}</span>
+                            </div>
+                          )}
                         </>
                       ) : (
                         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #13254b 0%, #0d1930 60%, #0f2537 100%)', padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -717,7 +747,7 @@ export default function App() {
                                 <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#38bdf8' }}>{primary.power}</div>
                               </div>
                               <div>
-                                <div style={{ fontSize: '0.68rem', color: '#8da0bc', marginBottom: '2px' }}>Water / Air</div>
+                                <div style={{ fontSize: '0.68rem', color: '#8da0bc', marginBottom: '2px' }}>Air / Water</div>
                                 <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#e2e8f0' }}>{primary.waterAir}</div>
                               </div>
                             </div>
@@ -798,6 +828,14 @@ export default function App() {
                           </div>
                         </div>
                       </div>
+                    ) : item.presetImage && !IS_OFFLINE ? (
+                      <div style={{ position: 'relative', aspectRatio: '16 / 9', backgroundColor: '#070d19', overflow: 'hidden' }}>
+                        <img src={item.presetImage} alt={`${item.title} iPlus 프리셋`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.92 }} />
+                        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(11,18,32,0.38) 0%, transparent 50%, rgba(11,18,32,0.82) 100%)' }} />
+                        <span style={{ position: 'absolute', top: '10px', left: '10px', backgroundColor: 'rgba(15, 118, 110, 0.9)', color: '#fff', fontSize: '0.71rem', fontWeight: 700, padding: '3px 9px', borderRadius: '6px' }}>
+                          🖥️ iPlus 장비 프리셋
+                        </span>
+                      </div>
                     ) : (
                       <div style={{ padding: '12px 16px', background: 'linear-gradient(135deg, #172742, #111c30)', borderBottom: '1px solid #22334f' }}>
                         <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8' }}>📋 프로토콜 가이드</span>
@@ -840,13 +878,14 @@ export default function App() {
           </>
         )}
 
-        {/* TAB 2: User Guides & Interviews */}
+        {/* TAB 2: User Guides, Interviews & Protocol Brochures */}
         {activeTab === 'guides' && (
           <>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 {[
-                  { id: 'all', label: `전체 (${visibleGuides.length})` },
+                  { id: 'all', label: `전체 영상 (${visibleGuides.length})` },
+                  ...(!IS_OFFLINE ? [{ id: 'brochures', label: `📄 프로토콜 브로셔 (${BROCHURES.length}종)` }] : []),
                   { id: 'user_guide', label: `📘 장비 사용 가이드 (${visibleGuides.filter((g) => g.group === 'user_guide').length})` },
                   { id: 'interview', label: `🎤 유저 인터뷰 (${visibleGuides.filter((g) => g.group === 'interview').length})` },
                 ].map((f) => (
@@ -859,9 +898,42 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <div style={{ fontSize: '0.79rem', color: '#8da0bc' }}>메가젠임플란트 공식 YouTube (@megagenglobal) 연계</div>
+              <div style={{ fontSize: '0.79rem', color: '#8da0bc' }}>
+                {guideFilter === 'brochures' ? '카드 클릭 시 앞·뒷면 확대 및 이미지 저장 가능' : '메가젠임플란트 공식 YouTube (@megagenglobal) 연계'}
+              </div>
             </div>
 
+            {guideFilter === 'brochures' && !IS_OFFLINE ? (
+              <div className="hub-lineup-grid">
+                {filteredBrochures.map((b) => (
+                  <div key={b.id} className="hub-card" onClick={() => setActiveBrochure({ brochure: b, side: 'front' })} style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '16px', overflow: 'hidden', display: 'flex', flexDirection: 'column', cursor: 'pointer' }}>
+                    <div style={{ position: 'relative', aspectRatio: '16 / 10', backgroundColor: '#fff', overflow: 'hidden', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px' }}>
+                      <img src={b.front} alt={`${b.title} 앞면`} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
+                      <img src={b.back} alt={`${b.title} 뒷면`} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
+                      <span style={{ position: 'absolute', top: '10px', left: '10px', backgroundColor: 'rgba(11,18,32,0.88)', color: '#38bdf8', fontSize: '0.7rem', fontWeight: 700, padding: '3px 9px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <FileImage size={12} /> 앞·뒷면 2장
+                      </span>
+                    </div>
+                    <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
+                      <span style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: 700 }}>{b.category}</span>
+                      <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#f8fafc', lineHeight: 1.35 }}>{b.title}</h3>
+                      <p style={{ margin: 0, fontSize: '0.79rem', color: '#8da0bc', lineHeight: 1.5 }}>{b.subtitle}</p>
+                      <div style={{ marginTop: 'auto', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '0.74rem', color: '#cbd5e1', fontWeight: 600 }}>클릭하여 확대 보기</span>
+                        <a
+                          href={b.front}
+                          download={`${b.enTitle.replace(/[^a-z0-9]+/gi, '_')}_앞면.jpg`}
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem', fontWeight: 700, color: '#2dd4bf', textDecoration: 'none' }}
+                        >
+                          <Download size={13} /> 앞면 저장
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
             <div className="hub-lineup-grid">
               {filteredGuides.map((g) => (
                 <div key={g.id} className="hub-card" onClick={() => setActiveGuide(g)} style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '16px', overflow: 'hidden', display: 'flex', flexDirection: 'column', cursor: 'pointer' }}>
@@ -888,6 +960,7 @@ export default function App() {
                 </div>
               ))}
             </div>
+            )}
           </>
         )}
 
@@ -1027,6 +1100,14 @@ export default function App() {
       />
 
       {isHelpOpen && <HelpModal showSalesLayer={false} onClose={() => setIsHelpOpen(false)} />}
+
+      {activeBrochure && (
+        <BrochureLightbox
+          brochure={activeBrochure.brochure}
+          initialSide={activeBrochure.side}
+          onClose={() => setActiveBrochure(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,7 @@
-import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers } from 'lucide-react';
+import { useState } from 'react';
+import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers, FileImage, Download } from 'lucide-react';
+import BROCHURES from '../data/brochures.json';
+import BrochureLightbox from './BrochureLightbox';
 
 const EVIDENCE_BADGE = {
   ok: { label: '확인됨', bg: 'rgba(34, 197, 94, 0.16)', color: '#4ade80', border: 'rgba(34, 197, 94, 0.35)' },
@@ -23,7 +26,12 @@ export default function ProtocolModal({
   copiedMent,
   isOffline,
 }) {
+  const [activeBrochureView, setActiveBrochureView] = useState(null);
   if (!protocol) return null;
+
+  const linkedBrochures = BROCHURES.filter(
+    (b) => (protocol.brochureIds || []).includes(b.id)
+  );
 
   return (
     <div
@@ -226,6 +234,17 @@ export default function ProtocolModal({
                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
                 />
               </div>
+            ) : protocol.presetImage && !isOffline ? (
+              <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: '12px', overflow: 'hidden', backgroundColor: '#070d19', border: '1px solid #24344f' }}>
+                <img
+                  src={protocol.presetImage}
+                  alt={`${protocol.title} Waterlase iPlus 장비 화면`}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+                <span style={{ position: 'absolute', top: '10px', left: '10px', backgroundColor: 'rgba(11,18,32,0.86)', border: '1px solid rgba(56,189,248,0.45)', color: '#38bdf8', fontSize: '0.73rem', fontWeight: 700, padding: '4px 10px', borderRadius: '7px' }}>
+                  🖥️ Waterlase iPlus 실제 장비 프리셋 화면
+                </span>
+              </div>
             ) : (
               <div
                 style={{
@@ -242,11 +261,80 @@ export default function ProtocolModal({
                   <PlayCircle size={22} color="#38bdf8" />
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#e2e8f0' }}>한국어 임상 영상 준비 중</div>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#e2e8f0' }}>Waterlase iPlus 임상 프로토콜</div>
                   <div style={{ fontSize: '0.79rem', color: '#94a3b8', marginTop: '2px', lineHeight: 1.5 }}>
-                    아래 단계별 세팅 프로토콜, 임상 포인트, 권장 팁 사양을 먼저 참고하실 수 있습니다.
+                    아래 단계별 장비 프리셋 세팅, 임상 포인트, 권장 팁 사양을 참고하실 수 있습니다.
                   </div>
                 </div>
+              </div>
+            )}
+
+            {!isOffline && linkedBrochures.length > 0 && (
+              <div
+                style={{
+                  backgroundColor: '#0e1729',
+                  border: '1px solid #24344f',
+                  borderRadius: '12px',
+                  padding: '12px 14px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: 800, color: '#f8fafc' }}>
+                    <FileImage size={15} color="#38bdf8" /> 임상 프로토콜 브로셔 · 증례 카드 ({linkedBrochures.length}종)
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: '#8da0bc' }}>클릭 시 전체화면 확대 · 저장</span>
+                </div>
+                {linkedBrochures.map((b) => (
+                  <div key={b.id} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {linkedBrochures.length > 1 && (
+                      <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#38bdf8' }}>{b.title}</div>
+                    )}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      {[
+                        { key: 'front', label: '앞면 · 술식 단계', src: b.front },
+                        { key: 'back', label: '뒷면 · 증례·근거', src: b.back },
+                      ].map((page) => (
+                        <div
+                          key={page.key}
+                          style={{
+                            backgroundColor: '#131e33',
+                            border: '1px solid #2b3e5c',
+                            borderRadius: '10px',
+                            overflow: 'hidden',
+                            display: 'flex',
+                            flexDirection: 'column',
+                          }}
+                        >
+                          <button
+                            onClick={() => setActiveBrochureView({ brochure: b, side: page.key })}
+                            style={{ padding: 0, border: 'none', background: '#fff', cursor: 'pointer', aspectRatio: '4 / 3', overflow: 'hidden', display: 'block', width: '100%' }}
+                          >
+                            <img
+                              src={page.src}
+                              alt={`${b.title} ${page.label}`}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block' }}
+                            />
+                          </button>
+                          <div style={{ padding: '6px 9px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#cbd5e1' }}>{page.label}</span>
+                            <a
+                              href={page.src}
+                              download={`${b.enTitle.replace(/[^a-z0-9]+/gi, '_')}_${page.key === 'back' ? '뒷면' : '앞면'}.jpg`}
+                              onClick={(e) => e.stopPropagation()}
+                              title="이미지 저장"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.7rem', fontWeight: 700, color: '#2dd4bf', textDecoration: 'none' }}
+                            >
+                              <Download size={12} /> 저장
+                            </a>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -577,6 +665,14 @@ export default function ProtocolModal({
           </div>
         </div>
       </div>
+
+      {activeBrochureView && (
+        <BrochureLightbox
+          brochure={activeBrochureView.brochure}
+          initialSide={activeBrochureView.side}
+          onClose={() => setActiveBrochureView(null)}
+        />
+      )}
     </div>
   );
 }
