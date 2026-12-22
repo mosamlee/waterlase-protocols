@@ -279,6 +279,7 @@ export async function saveSiteConfig(config) {
     protocolHidden: config?.protocolHidden && typeof config.protocolHidden === 'object' ? config.protocolHidden : {},
     guideHidden: config?.guideHidden && typeof config.guideHidden === 'object' ? config.guideHidden : {},
     youtubeOverrides: config?.youtubeOverrides && typeof config.youtubeOverrides === 'object' ? config.youtubeOverrides : {},
+    nasUrlOverrides: config?.nasUrlOverrides && typeof config.nasUrlOverrides === 'object' ? config.nasUrlOverrides : {},
     customProtocols: Array.isArray(config?.customProtocols) ? config.customProtocols : [],
   };
   if (isSupabaseConfigured()) {

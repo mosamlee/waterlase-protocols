@@ -25,7 +25,7 @@ const IS_OFFLINE_SALES = HUB_MODE === 'offline-sales';
 const IS_OFFLINE = IS_OFFLINE_CLIENT || IS_OFFLINE_SALES;
 
 const WEBHARD_DOWNLOAD_URL = 'https://webhard.imegagen.com:5001/sharing/e99B9RnxF';
-const PROTO_STORAGE_KEY = 'waterlase_protocols_hub_v5';
+const PROTO_STORAGE_KEY = 'waterlase_protocols_hub_v6';
 const GUIDE_STORAGE_KEY = 'waterlase_guides_hub_v5';
 const SALES_SESSION_KEY = 'waterlase_sales_session_v5';
 const ADMIN_SESSION_KEY = 'waterlase_admin_pw_v5';
@@ -72,12 +72,14 @@ function applySiteConfig(config) {
   const protoHidden = config?.protocolHidden || {};
   const guideHidden = config?.guideHidden || {};
   const ytOverrides = config?.youtubeOverrides || {};
+  const nasOverrides = config?.nasUrlOverrides || {};
   const customProtos = Array.isArray(config?.customProtocols) ? config.customProtocols : [];
 
   const mergedProtos = [...customProtos, ...PUBLIC_PROTOCOLS].map((p) => ({
     ...p,
     hidden: Object.prototype.hasOwnProperty.call(protoHidden, p.id) ? Boolean(protoHidden[p.id]) : Boolean(p.hidden),
     youtubeId: Object.prototype.hasOwnProperty.call(ytOverrides, p.id) ? ytOverrides[p.id] : p.youtubeId,
+    nasUrl: Object.prototype.hasOwnProperty.call(nasOverrides, p.id) ? nasOverrides[p.id] : p.nasUrl,
   }));
 
   const mergedGuides = PUBLIC_GUIDES.map((g) => ({
@@ -92,6 +94,7 @@ function buildSiteConfigPayload(protocols, guides) {
   const defaultProtoMap = new Map(PUBLIC_PROTOCOLS.map((p) => [p.id, p]));
   const protocolHidden = {};
   const youtubeOverrides = {};
+  const nasUrlOverrides = {};
   const customProtocols = [];
 
   for (const p of protocols) {
@@ -106,6 +109,9 @@ function buildSiteConfigPayload(protocols, guides) {
       if ((p.youtubeId || null) !== (def.youtubeId || null)) {
         youtubeOverrides[p.id] = p.youtubeId || null;
       }
+      if ((p.nasUrl || null) !== (def.nasUrl || null)) {
+        nasUrlOverrides[p.id] = p.nasUrl || null;
+      }
     }
   }
 
@@ -118,7 +124,7 @@ function buildSiteConfigPayload(protocols, guides) {
     }
   }
 
-  return { protocolHidden, guideHidden, youtubeOverrides, customProtocols };
+  return { protocolHidden, guideHidden, youtubeOverrides, nasUrlOverrides, customProtocols };
 }
 
 function getTipImageSrc(tip) {
@@ -455,6 +461,12 @@ export default function App() {
         onUpdateProtocolYoutube={(id, rawUrl) => {
           const ytId = extractYoutubeId(rawUrl);
           const next = baseProtocols.map((p) => (p.id === id ? { ...p, youtubeId: ytId } : p));
+          setBaseProtocols(next);
+          persistSiteConfig(next, baseGuides);
+        }}
+        onUpdateProtocolNasUrl={(id, rawUrl) => {
+          const cleanUrl = String(rawUrl || '').trim() || null;
+          const next = baseProtocols.map((p) => (p.id === id ? { ...p, nasUrl: cleanUrl } : p));
           setBaseProtocols(next);
           persistSiteConfig(next, baseGuides);
         }}

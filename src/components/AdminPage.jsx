@@ -37,6 +37,7 @@ export default function AdminPage({
   onToggleGuideHidden,
   onAddProtocol,
   onUpdateProtocolYoutube,
+  onUpdateProtocolNasUrl,
   onResetDefaults,
   onGoPublic,
   onGoSales,
@@ -66,6 +67,8 @@ export default function AdminPage({
   // Content edit state
   const [editingYtId, setEditingYtId] = useState(null);
   const [ytInput, setYtInput] = useState('');
+  const [editingNasId, setEditingNasId] = useState(null);
+  const [nasInput, setNasInput] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newForm, setNewForm] = useState({
     title: '',
@@ -718,9 +721,21 @@ export default function AdminPage({
                     <div style={{ flex: 1, minWidth: '240px' }}>
                       <span style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 700, marginRight: '6px' }}>{p.category.slice(0, 2)}</span>
                       <strong style={{ fontSize: '0.87rem' }}>{p.title}</strong>{' '}
-                      {p.youtubeId && <span style={{ fontSize: '0.71rem', color: '#38bdf8' }}>🎬 {p.youtubeId}</span>}
+                      {p.youtubeId && <span style={{ fontSize: '0.71rem', color: '#38bdf8' }}>🎬 {p.youtubeId}</span>}{' '}
+                      {p.nasUrl && <span style={{ fontSize: '0.71rem', color: '#2dd4bf' }}>📥 NAS 연결됨</span>}
                     </div>
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {editingNasId === p.id ? (
+                        <>
+                          <input type="url" value={nasInput} onChange={(e) => setNasInput(e.target.value)} placeholder="https://webhard.imegagen.com:5001/sharing/..." style={{ width: '210px', padding: '5px 8px', borderRadius: '7px', border: '1px solid #2dd4bf', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.75rem' }} />
+                          <button onClick={() => { onUpdateProtocolNasUrl(p.id, nasInput); setEditingNasId(null); }} style={{ padding: '5px 9px', borderRadius: '7px', border: 'none', backgroundColor: '#0d9488', color: '#fff', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}>저장</button>
+                          <button onClick={() => setEditingNasId(null)} style={{ padding: '5px 8px', borderRadius: '7px', border: '1px solid #354b6e', backgroundColor: 'transparent', color: '#94a3b8', fontSize: '0.74rem', cursor: 'pointer' }}>취소</button>
+                        </>
+                      ) : (
+                        <button onClick={() => { setEditingNasId(p.id); setNasInput(p.nasUrl || ''); }} style={{ padding: '6px 10px', borderRadius: '8px', border: p.nasUrl ? '1px solid rgba(45,212,191,0.4)' : '1px solid #2b3e5c', backgroundColor: '#1b2942', color: p.nasUrl ? '#2dd4bf' : '#cbd5e1', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}>
+                          {p.nasUrl ? 'NAS 변경' : '+ NAS 링크'}
+                        </button>
+                      )}
                       {editingYtId === p.id ? (
                         <>
                           <input type="text" value={ytInput} onChange={(e) => setYtInput(e.target.value)} placeholder="YouTube ID/URL" style={{ width: '160px', padding: '5px 8px', borderRadius: '7px', border: '1px solid #38bdf8', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.75rem' }} />

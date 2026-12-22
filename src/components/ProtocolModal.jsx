@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers, FileImage, Download } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers, FileImage, Download, FolderDown } from 'lucide-react';
 import BROCHURES from '../data/brochures.json';
 import BrochureLightbox from './BrochureLightbox';
 
@@ -342,6 +342,34 @@ export default function ProtocolModal({
               <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '-10px' }}>
                 ※ 오프라인 환경에서는 YouTube 영상이 재생되지 않을 수 있으며, 아래 프로토콜 표와 임상 포인트는 인터넷 없이 열람됩니다.
               </div>
+            )}
+
+            {protocol.nasUrl && (
+              <a
+                href={protocol.nasUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  padding: '11px 14px',
+                  borderRadius: '11px',
+                  backgroundColor: 'rgba(2, 132, 199, 0.14)',
+                  border: '1px solid rgba(56, 189, 248, 0.42)',
+                  color: '#e0f2fe',
+                  textDecoration: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.83rem',
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                  <FolderDown size={17} color="#38bdf8" />
+                  <span>{protocol.title} 원본 영상 · 자료 다운로드 (메가젠 NAS)</span>
+                </span>
+                <span style={{ fontSize: '0.76rem', color: '#38bdf8', whiteSpace: 'nowrap' }}>다운로드 ↗</span>
+              </a>
             )}
 
             {protocol.indication && (

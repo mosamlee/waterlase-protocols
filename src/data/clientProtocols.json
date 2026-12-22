@@ -137,7 +137,8 @@
     "protocolNote": "Waterlase iPlus 장비 터치스크린(REPAIR PERIO) 기본 프리셋 기준입니다. 술후 최소 3개월 프로빙을 금지합니다.",
     "brochureIds": [
       "brochure-01-repair-perio"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/CaizF7A8M"
   },
   {
     "id": "proto-08",
@@ -635,7 +636,8 @@
     "protocolNote": "Waterlase iPlus 장비 터치스크린(SOFT TISSUE → BIOPSY) 기본 프리셋 기준입니다. 점액낭종·유두종·섬유종 동일 술식 적용 가능.",
     "brochureIds": [
       "brochure-10-mucocele"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/vNnX9QnRJ"
   },
   {
     "id": "proto-17",
@@ -713,7 +715,8 @@
     "protocolNote": "Waterlase iPlus 장비 터치스크린(PERIO → OSSEOUS CROWN LENGTHENING CLOSED) 기본 프리셋 기준입니다. 술후 클로르헥시딘 사용 금지.",
     "brochureIds": [
       "brochure-08-closed-crown-lengthening"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/XeWeaxAdb"
   },
   {
     "id": "proto-18",
@@ -791,7 +794,8 @@
     "presetImage": "/presets/open-crown-lengthening.jpg",
     "brochureIds": [
       "brochure-08-closed-crown-lengthening"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/XeWeaxAdb"
   },
   {
     "id": "proto-23",
@@ -870,7 +874,8 @@
     "protocolNote": "Waterlase iPlus 장비 터치스크린(REPAIR IMPLANT) 기본 프리셋 100% 기준입니다.",
     "brochureIds": [
       "brochure-02-repair-implant"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/5bDG4Iwjq"
   },
   {
     "id": "proto-15",
@@ -1335,7 +1340,8 @@
     "presetImage": "/presets/veneer-removal.jpg",
     "brochureIds": [
       "brochure-05-crown-veneer"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/hLkbhr8PE"
   },
   {
     "id": "crown-removal",
@@ -1392,7 +1398,8 @@
     "protocolNote": "Waterlase iPlus 장비 터치스크린(RESTORATIVE → CROWN AND VENEER REMOVAL) 기본 프리셋 기준입니다. PFM·금속·금속 산화물 시멘트 절대 사용 금지.",
     "brochureIds": [
       "brochure-05-crown-veneer"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/h608Wi8wL"
   },
   {
     "id": "proto-28",
@@ -1697,7 +1704,8 @@
     "protocolNote": "대표 세팅만 표기. 출처는 iPlus 사용설명서·REPAIR 가이드이며, 장비 화면 값을 최종 기준으로 확인하세요.",
     "brochureIds": [
       "brochure-06-rapidendo"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/2wNKqfjgQ"
   },
   {
     "id": "proto-35",
@@ -1899,7 +1907,8 @@
     "protocolNote": "Waterlase iPlus 장비 터치스크린(ENDO → RAPIDENDO STEPS 1-7) 기본 프리셋 100% 기준입니다.",
     "brochureIds": [
       "brochure-06-rapidendo"
-    ]
+    ],
+    "nasUrl": "https://webhard.imegagen.com:5001/sharing/2wNKqfjgQ"
   },
   {
     "id": "proto-apicoectomy",

@@ -135,6 +135,7 @@ const PRESET_OVERRIDES = {
     protocolNote: 'Waterlase iPlus 장비 터치스크린(PERIO → Pocket Therapy) 기본 프리셋 기준입니다. 초음파·수기구 스케일링 후 병행 적용합니다.',
   },
   'proto-01': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/CaizF7A8M',
     tips: ['RFPT5', 'MZ6'],
     tip: 'RFPT5 / MZ6',
     power: '1.50W - 2.50W / 30Hz - 75Hz',
@@ -217,6 +218,7 @@ const PRESET_OVERRIDES = {
     protocolNote: 'Waterlase iPlus 장비 터치스크린(SOFT TISSUE → FRENECTOMY) 기본 프리셋 기준입니다. 2~4주간 스트레칭 안내를 병행합니다.',
   },
   'fibroma-removal': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/vNnX9QnRJ',
     tips: ['MZ6'],
     tip: 'MZ6',
     power: '2.75W / 40Hz (지혈 0.50W)',
@@ -229,6 +231,7 @@ const PRESET_OVERRIDES = {
     protocolNote: 'Waterlase iPlus 장비 터치스크린(SOFT TISSUE → BIOPSY) 기본 프리셋 기준입니다. 점액낭종·유두종·섬유종 동일 술식 적용 가능.',
   },
   'proto-17': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/XeWeaxAdb',
     tips: ['MZ6', 'MC3'],
     tip: 'MZ6 / MC3',
     power: '2.00W - 2.50W / 30Hz - 50Hz',
@@ -242,6 +245,7 @@ const PRESET_OVERRIDES = {
     protocolNote: 'Waterlase iPlus 장비 터치스크린(PERIO → OSSEOUS CROWN LENGTHENING CLOSED) 기본 프리셋 기준입니다. 술후 클로르헥시딘 사용 금지.',
   },
   'proto-18': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/XeWeaxAdb',
     presetImage: '/presets/open-crown-lengthening.jpg',
     tips: ['MZ6'],
     tip: 'MZ6',
@@ -256,6 +260,7 @@ const PRESET_OVERRIDES = {
     protocolNote: 'Waterlase iPlus 장비 터치스크린(PERIO → OSSEOUS CROWN LENGTHENING OPEN) 기본 프리셋 기준입니다.',
   },
   'proto-23': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/5bDG4Iwjq',
     tips: ['RFPT5', 'SFT8', 'MZ6'],
     tip: 'RFPT5 / SFT8 / MZ6',
     power: '1.50W / 30Hz - 50Hz',
@@ -298,6 +303,7 @@ const PRESET_OVERRIDES = {
     protocolNote: 'Waterlase iPlus 장비 터치스크린(EXPANDED → GINGIVAL DEPIGMENTATION) 기본 프리셋 기준입니다. (※ 전단지 인쇄본의 공기/물 50/40%는 장비 기준 Air 40% / Water 50%로 적용)',
   },
   'proto-09': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/hLkbhr8PE',
     presetImage: '/presets/veneer-removal.jpg',
     tips: ['MZ10', 'MZ8', 'MC12'],
     tip: 'MZ10 (MZ8 / MC12)',
@@ -309,6 +315,7 @@ const PRESET_OVERRIDES = {
     protocolNote: 'Waterlase iPlus 장비 터치스크린(RESTORATIVE → CROWN AND VENEER REMOVAL) 기본 프리셋 기준입니다. PFM·금속 표면 절대 사용 금지.',
   },
   'crown-removal': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/h608Wi8wL',
     tips: ['MZ10', 'MZ8', 'MC12'],
     tip: 'MZ10 (MZ8 / MC12)',
     power: '4.50W / 20Hz',
@@ -351,7 +358,11 @@ const PRESET_OVERRIDES = {
     ],
     protocolNote: 'Waterlase iPlus 장비 터치스크린(RESTORATIVE → DECIDUOUS) 전용 기본 프리셋 기준입니다.',
   },
+  'proto-05': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/2wNKqfjgQ',
+  },
   'proto-06': {
+    nasUrl: 'https://webhard.imegagen.com:5001/sharing/2wNKqfjgQ',
     tips: ['RFT2', 'MZ8'],
     tip: 'RFT2 / MZ8',
     power: '1.25W - 1.50W / 20Hz - 50Hz',
