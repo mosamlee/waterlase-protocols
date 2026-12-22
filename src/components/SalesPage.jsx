@@ -475,8 +475,8 @@ export default function SalesPage({
             )}
 
             {memos.length > 0 && (
-              <button onClick={() => { setIsMemoOpen(true); track('memo_view', 'memos', '검수 메모 18건'); }} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(229,184,92,0.4)', backgroundColor: 'rgba(229,184,92,0.14)', color: '#e5b85c', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
-                <ShieldAlert size={13} /> 검수 ({memos.length})
+              <button onClick={() => { setIsMemoOpen(true); track('memo_view', 'memos', `영업 주의 ${memos.length}건`); }} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(229,184,92,0.4)', backgroundColor: 'rgba(229,184,92,0.14)', color: '#e5b85c', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                <ShieldAlert size={13} /> 영업 주의 ({memos.length})
               </button>
             )}
 

@@ -44,7 +44,7 @@ export default function MemoModal({ memos, onClose }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <ShieldAlert size={18} color="#e5b85c" />
             <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#f8fafc' }}>
-              사용 전 확인 및 자료 간 수치 차이 검수 메모 ({memos.length}건 · 사내 영업 전용)
+              현장 상담 필수 주의사항 ({memos.length}건 · 사내 영업 전용)
             </h3>
           </div>
           <button
