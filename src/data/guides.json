@@ -35,13 +35,13 @@
   {
     "id": "guide-md-ko-v2",
     "group": "user_guide",
-    "title": "Waterlase MD 사용자 가이드",
-    "subtitle": "Waterlase MD 사용자 가이드 (6:14 · 필요 시 관리자 모드에서 숨김 전환 가능)",
+    "title": "Waterlase MD 사용자 가이드 (추가본)",
+    "subtitle": "Waterlase MD 조작 및 관리 가이드 (동일 6:14 버전)",
     "model": "Waterlase MD",
     "lang": "국문",
     "duration": "6:14",
     "youtubeId": "bP3pHKFx2Vk",
-    "hidden": false
+    "hidden": true
   },
   {
     "id": "interview-seo",

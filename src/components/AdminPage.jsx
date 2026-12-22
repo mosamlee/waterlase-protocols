@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Activity, Lock, LogOut, Eye, EyeOff, Download, RotateCcw,
   Search, ArrowLeft, Plus, Film, BookOpen, Users, BarChart3,
-  KeyRound, Trash2, RefreshCw
+  KeyRound, Trash2, RefreshCw, Copy, Check
 } from 'lucide-react';
 
 function fmtTime(iso) {
@@ -21,6 +21,7 @@ const EVENT_LABELS = {
   ment_copy: '멘트 복사',
   setting_copy: '세팅 복사',
   tip_view: '팁 조회',
+  guide_play: '가이드 재생',
   memo_view: '검수 메모',
 };
 
@@ -46,13 +47,20 @@ export default function AdminPage({
   const [section, setSection] = useState('stats'); // 'stats' | 'users' | 'visibility'
   const [q, setQ] = useState('');
 
-  // Account & Stats state
+  // Stats & Account filters (50+ rep scale)
+  const [daysFilter, setDaysFilter] = useState(0); // 0=all, 7, 30
+  const [teamFilter, setTeamFilter] = useState('전체');
+  const [unusedOnly, setUnusedOnly] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
+
   const [users, setUsers] = useState([]);
   const [stats, setStats] = useState(null);
   const [storageKind, setStorageKind] = useState('local');
   const [loadingData, setLoadingData] = useState(false);
   const [bulkText, setBulkText] = useState('');
   const [bulkMsg, setBulkMsg] = useState('');
+  const [showYtDrawer, setShowYtDrawer] = useState(false);
+  const [copiedYtId, setCopiedYtId] = useState(null);
 
   // Content edit state
   const [editingYtId, setEditingYtId] = useState(null);
@@ -69,7 +77,7 @@ export default function AdminPage({
     summary: '',
   });
 
-  const loadAdminData = useCallback(async (pw) => {
+  const loadAdminData = useCallback(async (pw, days = daysFilter) => {
     if (!pw) return;
     setLoadingData(true);
     try {
@@ -82,7 +90,7 @@ export default function AdminPage({
         fetch('/api/admin-stats', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ adminPassword: pw }),
+          body: JSON.stringify({ adminPassword: pw, days }),
         }),
       ]);
       if (uRes.ok) {
@@ -98,7 +106,7 @@ export default function AdminPage({
     } finally {
       setLoadingData(false);
     }
-  }, []);
+  }, [daysFilter]);
 
   useEffect(() => {
     if (!adminPassword) return;
@@ -114,7 +122,7 @@ export default function AdminPage({
           fetch('/api/admin-stats', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ adminPassword }),
+            body: JSON.stringify({ adminPassword, days: daysFilter }),
           }),
         ]);
         if (cancelled) return;
@@ -128,12 +136,10 @@ export default function AdminPage({
           setStats(sData);
           setStorageKind(sData.storage || 'local');
         }
-      } catch {
-        // ignore network errors on mount
-      }
+      } catch { /* ignore */ }
     })();
     return () => { cancelled = true; };
-  }, [adminPassword]);
+  }, [adminPassword, daysFilter]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -143,7 +149,7 @@ export default function AdminPage({
       const res = await fetch('/api/admin-stats', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ adminPassword: passwordInput }),
+        body: JSON.stringify({ adminPassword: passwordInput, days: 0 }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -161,35 +167,41 @@ export default function AdminPage({
     }
   };
 
+  // Real-time dry-run preview for Excel bulk paste
+  const bulkPreview = useMemo(() => {
+    const existingSet = new Set(users.map((u) => u.user_id.toLowerCase()));
+    const seen = new Set();
+    return bulkText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const parts = line.split(/[,\t]+/).map((s) => s.trim());
+        const uid = (parts[0] || '').toLowerCase();
+        const status = !uid ? 'invalid' : existingSet.has(uid) ? 'exists' : seen.has(uid) ? 'dup' : 'new';
+        if (uid) seen.add(uid);
+        return { user_id: uid, name: parts[1] || uid, team: parts[2] || '', status };
+      });
+  }, [bulkText, users]);
+
   const handleBulkAdd = async (e) => {
     e.preventDefault();
     setBulkMsg('');
-    const lines = bulkText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const parsed = lines
-      .map((line) => {
-        const parts = line.split(/[,\t]+/).map((s) => s.trim());
-        return { user_id: parts[0], name: parts[1] || parts[0], team: parts[2] || '' };
-      })
-      .filter((x) => x.user_id);
-
-    if (parsed.length === 0) {
-      setBulkMsg('형식: 영문아이디, 이름, 지점 (한 줄에 1명)');
+    const validNew = bulkPreview.filter((x) => x.status === 'new');
+    if (validNew.length === 0) {
+      setBulkMsg('신규 등록할 유효한 아이디가 없습니다. (형식: 영문아이디, 이름, 지점)');
       return;
     }
-
     const res = await fetch('/api/admin-users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ adminPassword, action: 'add_bulk', users: parsed }),
+      body: JSON.stringify({ adminPassword, action: 'add_bulk', users: validNew }),
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
       setUsers(data.users || []);
       setBulkText('');
-      setBulkMsg(`${data.addedCount || 0}명 신규 등록 완료 (초기 비밀번호 = 본인 영문 아이디)`);
+      setBulkMsg(`${data.addedCount || validNew.length}명 신규 등록 완료 (초기 비밀번호 = 본인 영문 아이디)`);
       loadAdminData(adminPassword);
     } else {
       setBulkMsg(data.error || '등록 실패');
@@ -230,12 +242,32 @@ export default function AdminPage({
     }
   };
 
+  const teams = stats?.teams || Array.from(new Set(users.map((u) => u.team).filter(Boolean))).sort();
+
+  const filteredUserStats = useMemo(() => {
+    const s = userSearch.trim().toLowerCase();
+    return (stats?.userStats || []).filter((u) => {
+      if (teamFilter !== '전체' && u.team !== teamFilter) return false;
+      if (unusedOnly && u.totalActions > 0) return false;
+      if (!s) return true;
+      return `${u.userId} ${u.name} ${u.team}`.toLowerCase().includes(s);
+    });
+  }, [stats, teamFilter, unusedOnly, userSearch]);
+
+  const filteredUsers = useMemo(() => {
+    const s = userSearch.trim().toLowerCase();
+    return users.filter((u) => {
+      if (teamFilter !== '전체' && u.team !== teamFilter) return false;
+      if (!s) return true;
+      return `${u.user_id} ${u.name} ${u.team}`.toLowerCase().includes(s);
+    });
+  }, [users, teamFilter, userSearch]);
+
   const handleDownloadCsv = () => {
-    if (!stats?.userStats) return;
-    const header = ['영문아이디', '이름', '지점/팀', '상태', '로그인수', '술식열람', '멘트복사', '팁조회', '총활동수', '최근활동일시'];
-    const rows = stats.userStats.map((u) => [
+    const header = ['영문아이디', '이름', '지점/팀', '상태', '로그인수', '술식열람', '멘트복사', '팁조회', '가이드재생', '총활동수', '최근활동일시'];
+    const rows = filteredUserStats.map((u) => [
       u.userId, u.name, u.team, u.isActive ? '활성' : '비활성',
-      u.loginCount, u.protocolViews, u.mentCopies, u.tipViews, u.totalActions, u.lastActionAt || '',
+      u.loginCount, u.protocolViews, u.mentCopies, u.tipViews, u.guidePlays || 0, u.totalActions, u.lastActionAt || '',
     ]);
     const csv = '\uFEFF' + [header, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -258,7 +290,6 @@ export default function AdminPage({
     URL.revokeObjectURL(url);
   };
 
-  // Unauthenticated Admin Login
   if (!adminPassword) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: '#0b1220', color: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
@@ -273,14 +304,7 @@ export default function AdminPage({
             </div>
           </div>
 
-          <input
-            type="password"
-            placeholder="관리자 비밀번호 입력"
-            value={passwordInput}
-            onChange={(e) => setPasswordInput(e.target.value)}
-            autoFocus
-            style={{ width: '100%', padding: '11px 13px', borderRadius: '10px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.92rem', marginBottom: '10px' }}
-          />
+          <input type="password" placeholder="관리자 비밀번호 입력" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} autoFocus style={{ width: '100%', padding: '11px 13px', borderRadius: '10px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.92rem', marginBottom: '10px' }} />
           {loginError && <div style={{ color: '#f87171', fontSize: '0.8rem', marginBottom: '10px' }}>{loginError}</div>}
 
           <button type="submit" disabled={isLoggingIn} style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.92rem', cursor: 'pointer', marginBottom: '10px' }}>
@@ -288,17 +312,15 @@ export default function AdminPage({
           </button>
 
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button type="button" onClick={onGoPublic} style={{ flex: 1, padding: '8px', borderRadius: '9px', border: '1px solid #2b3e5c', backgroundColor: 'transparent', color: '#94a3b8', fontSize: '0.78rem', cursor: 'pointer' }}>
-              ← 원장님 화면 (/)
-            </button>
-            <button type="button" onClick={onGoSales} style={{ flex: 1, padding: '8px', borderRadius: '9px', border: '1px solid #2b3e5c', backgroundColor: 'transparent', color: '#38bdf8', fontSize: '0.78rem', cursor: 'pointer' }}>
-              영업 포털 (/sales) →
-            </button>
+            <button type="button" onClick={onGoPublic} style={{ flex: 1, padding: '8px', borderRadius: '9px', border: '1px solid #2b3e5c', backgroundColor: 'transparent', color: '#94a3b8', fontSize: '0.78rem', cursor: 'pointer' }}>← 원장님 화면 (/)</button>
+            <button type="button" onClick={onGoSales} style={{ flex: 1, padding: '8px', borderRadius: '9px', border: '1px solid #2b3e5c', backgroundColor: 'transparent', color: '#38bdf8', fontSize: '0.78rem', cursor: 'pointer' }}>영업 포털 (/sales) →</button>
           </div>
         </form>
       </div>
     );
   }
+
+  const ytCandidates = stats?.youtubeCandidates?.videos || [];
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#0b1220', color: '#f8fafc' }}>
@@ -312,12 +334,12 @@ export default function AdminPage({
               <div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 800 }}>Waterlase 관리자 콘솔</div>
                 <div style={{ fontSize: '0.72rem', color: '#e5b85c' }}>
-                  DB: {storageKind === 'supabase' ? 'Supabase Postgres 연결됨' : '로컬 테스트 DB (Vercel에 Supabase 키 연결 시 자동 전환)'}
+                  계정·통계 DB: {storageKind === 'supabase' ? 'Supabase Postgres 연결됨' : '로컬 테스트 DB'}
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '4px', backgroundColor: '#0b1220', border: '1px solid #24344f', borderRadius: '10px', padding: '3px', flexWrap: 'wrap' }}>
+            <div className="hub-main-tabs">
               {[
                 { id: 'stats', icon: BarChart3, label: '영업 사용 현황' },
                 { id: 'users', icon: Users, label: `영업 계정 관리 (${users.length})` },
@@ -334,7 +356,7 @@ export default function AdminPage({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-            <button onClick={() => loadAdminData(adminPassword)} title="통계 새로고침" style={{ padding: '7px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: '#cbd5e1', cursor: 'pointer' }}>
+            <button onClick={() => loadAdminData(adminPassword)} title="통계 새로고침" aria-label="새로고침" style={{ padding: '7px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: '#cbd5e1', cursor: 'pointer' }}>
               <RefreshCw size={14} className={loadingData ? 'animate-spin' : ''} />
             </button>
             <button onClick={onGoPublic} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #2b3e5c', backgroundColor: '#131e33', color: '#cbd5e1', fontSize: '0.79rem', fontWeight: 600, cursor: 'pointer' }}>
@@ -351,36 +373,60 @@ export default function AdminPage({
       </header>
 
       <main style={{ maxWidth: '1480px', margin: '0 auto', padding: '20px 24px 48px' }}>
-        {/* TAB 1: Usage Analytics Dashboard */}
+        {/* TAB 1: Usage Analytics Dashboard (50+ Rep Ready) */}
         {section === 'stats' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
               {[
-                { label: '등록된 영업 아이디', value: stats?.totalUsers ?? 0, sub: '국내영업 계정' },
-                { label: '실제 사용 인원', value: stats?.activeUsers ?? 0, sub: '1회 이상 접속·활동' },
-                { label: '누적 상세 활동 수', value: stats?.totalEvents ?? 0, sub: '열람 · 복사 · 팁 조회' },
+                { label: '등록된 영업 아이디', value: stats?.totalUsers ?? 0, sub: '국내영업 전체' },
+                { label: '실제 사용 인원', value: stats?.activeUsers ?? 0, sub: `미사용 ${stats?.unusedUsers ?? 0}명` },
+                { label: '누적 상세 활동 수', value: stats?.totalEvents ?? 0, sub: daysFilter ? `최근 ${daysFilter}일 기준` : '전체 기간' },
               ].map((kpi) => (
-                <div key={kpi.label} style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', padding: '16px 18px' }}>
-                  <div style={{ fontSize: '0.76rem', color: '#8da0bc', fontWeight: 600 }}>{kpi.label}</div>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#38bdf8', margin: '4px 0' }}>{kpi.value}</div>
+                <div key={kpi.label} style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', padding: '15px 17px' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#8da0bc', fontWeight: 600 }}>{kpi.label}</div>
+                  <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#38bdf8', margin: '3px 0' }}>{kpi.value}</div>
                   <div style={{ fontSize: '0.73rem', color: '#64748b' }}>{kpi.sub}</div>
                 </div>
               ))}
-              <div style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', padding: '16px 18px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px' }}>
-                <div style={{ fontSize: '0.76rem', color: '#8da0bc', fontWeight: 600 }}>보고서 내보내기</div>
-                <button onClick={handleDownloadCsv} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '9px 12px', borderRadius: '9px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.83rem', cursor: 'pointer' }}>
-                  <Download size={15} /> 사원별 사용 현황 CSV 다운로드
+              <div style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', padding: '15px 17px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '8px' }}>
+                <div style={{ fontSize: '0.75rem', color: '#8da0bc', fontWeight: 600 }}>현재 필터 결과 내보내기</div>
+                <button onClick={handleDownloadCsv} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '9px 12px', borderRadius: '9px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}>
+                  <Download size={15} /> CSV 다운로드 ({filteredUserStats.length}명)
                 </button>
               </div>
             </div>
 
-            {/* Per-rep stats table */}
+            {/* 50+ Rep Filter Bar */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '12px', padding: '11px 14px' }}>
+              <div style={{ position: 'relative', width: '210px' }}>
+                <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                <input type="search" placeholder="아이디 · 이름 · 지점 검색" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} style={{ width: '100%', padding: '7px 10px 7px 30px', borderRadius: '8px', border: '1px solid #2b3e5c', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.8rem' }} />
+              </div>
+
+              <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label="지점/팀 필터" style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #2b3e5c', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.8rem' }}>
+                <option value="전체">전체 지점/팀</option>
+                {teams.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+
+              <div style={{ display: 'flex', gap: '4px' }}>
+                {[{ d: 0, label: '전체 기간' }, { d: 7, label: '최근 7일' }, { d: 30, label: '최근 30일' }].map((opt) => (
+                  <button key={opt.d} onClick={() => setDaysFilter(opt.d)} style={{ padding: '6px 10px', borderRadius: '8px', border: daysFilter === opt.d ? '1px solid #38bdf8' : '1px solid #2b3e5c', backgroundColor: daysFilter === opt.d ? 'rgba(56,189,248,0.16)' : '#0b1220', color: daysFilter === opt.d ? '#38bdf8' : '#94a3b8', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}>
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <button onClick={() => setUnusedOnly((v) => !v)} style={{ padding: '6px 11px', borderRadius: '8px', border: unusedOnly ? '1px solid #fb923c' : '1px solid #2b3e5c', backgroundColor: unusedOnly ? 'rgba(249,115,22,0.18)' : '#0b1220', color: unusedOnly ? '#fb923c' : '#cbd5e1', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}>
+                {unusedOnly ? '✓ 미사용(0회)만 표시 중' : '미사용(0회)만 보기'}
+              </button>
+            </div>
+
             <section style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', overflow: 'hidden' }}>
-              <div style={{ padding: '12px 16px', backgroundColor: '#182742', borderBottom: '1px solid #24344f', fontWeight: 800, fontSize: '0.92rem' }}>
-                사원별 상세 사용 현황
+              <div style={{ padding: '12px 16px', backgroundColor: '#182742', borderBottom: '1px solid #24344f', fontWeight: 800, fontSize: '0.9rem' }}>
+                사원별 상세 사용 현황 ({filteredUserStats.length}명)
               </div>
               <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.81rem' }}>
                   <thead>
                     <tr style={{ backgroundColor: '#101b30', color: '#94a3b8', textAlign: 'left' }}>
                       <th style={{ padding: '10px 14px' }}>영문 아이디</th>
@@ -390,11 +436,12 @@ export default function AdminPage({
                       <th style={{ padding: '10px 14px' }}>술식 열람</th>
                       <th style={{ padding: '10px 14px' }}>멘트 복사</th>
                       <th style={{ padding: '10px 14px' }}>팁 조회</th>
+                      <th style={{ padding: '10px 14px' }}>가이드 재생</th>
                       <th style={{ padding: '10px 14px' }}>최근 활동</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {(stats?.userStats || []).map((u) => (
+                    {filteredUserStats.map((u) => (
                       <tr key={u.userId} style={{ borderBottom: '1px solid #1e2d47' }}>
                         <td style={{ padding: '10px 14px', color: '#38bdf8', fontWeight: 700 }}>{u.userId}</td>
                         <td style={{ padding: '10px 14px', fontWeight: 600 }}>{u.name}</td>
@@ -403,6 +450,7 @@ export default function AdminPage({
                         <td style={{ padding: '10px 14px', color: '#2dd4bf', fontWeight: 700 }}>{u.protocolViews}</td>
                         <td style={{ padding: '10px 14px', color: '#fbbf24', fontWeight: 700 }}>{u.mentCopies}</td>
                         <td style={{ padding: '10px 14px' }}>{u.tipViews}</td>
+                        <td style={{ padding: '10px 14px' }}>{u.guidePlays || 0}</td>
                         <td style={{ padding: '10px 14px', color: '#94a3b8' }}>{fmtTime(u.lastActionAt)}</td>
                       </tr>
                     ))}
@@ -411,7 +459,6 @@ export default function AdminPage({
               </div>
             </section>
 
-            {/* Top Protocols & Recent Logs */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '16px' }}>
               <section style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', overflow: 'hidden' }}>
                 <div style={{ padding: '12px 16px', backgroundColor: '#182742', borderBottom: '1px solid #24344f', fontWeight: 800, fontSize: '0.9rem' }}>
@@ -419,7 +466,7 @@ export default function AdminPage({
                 </div>
                 <div style={{ padding: '10px 16px' }}>
                   {(stats?.topProtocols || []).length === 0 ? (
-                    <div style={{ padding: '20px 0', color: '#64748b', fontSize: '0.82rem' }}>아직 기록된 술식 열람 로그가 없습니다.</div>
+                    <div style={{ padding: '20px 0', color: '#64748b', fontSize: '0.82rem' }}>기록된 술식 열람 로그가 없습니다.</div>
                   ) : (
                     stats.topProtocols.map((p, i) => (
                       <div key={p.title} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #1e2d47', fontSize: '0.82rem' }}>
@@ -437,7 +484,7 @@ export default function AdminPage({
                 </div>
                 <div style={{ maxHeight: '340px', overflowY: 'auto', padding: '8px 16px' }}>
                   {(stats?.recentLogs || []).length === 0 ? (
-                    <div style={{ padding: '20px 0', color: '#64748b', fontSize: '0.82rem' }}>아직 활동 로그가 없습니다.</div>
+                    <div style={{ padding: '20px 0', color: '#64748b', fontSize: '0.82rem' }}>활동 로그가 없습니다.</div>
                   ) : (
                     stats.recentLogs.slice(0, 50).map((log, idx) => (
                       <div key={log.id || idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '7px 0', borderBottom: '1px solid #1e2d47', fontSize: '0.78rem' }}>
@@ -456,32 +503,58 @@ export default function AdminPage({
           </div>
         )}
 
-        {/* TAB 2: Sales Accounts Manager */}
+        {/* TAB 2: Sales Accounts Manager (50+ Rep Scale + Excel Preview) */}
         {section === 'users' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <form onSubmit={handleBulkAdd} style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>국내영업 영문 아이디 일괄 등록 (엑셀 복사·붙여넣기 지원)</div>
               <div style={{ fontSize: '0.79rem', color: '#94a3b8' }}>
-                한 줄에 한 명씩 <code>영문아이디, 이름, 지점/팀</code> 형식으로 입력하세요. <strong>초기 비밀번호는 본인 영문 아이디와 동일하게 자동 설정됩니다.</strong>
+                한 줄에 한 명씩 <code>영문아이디, 이름, 지점/팀</code> (또는 엑셀 3열 그대로 붙여넣기). <strong>초기 비밀번호 = 본인 영문 아이디</strong>.
               </div>
-              <textarea
-                rows={4}
-                placeholder={'honggd, 홍길동, 서울지점\nkimsj, 김수진, 부산지점'}
-                value={bulkText}
-                onChange={(e) => setBulkText(e.target.value)}
-                style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem', fontFamily: 'monospace' }}
-              />
+              <textarea rows={4} placeholder={'honggd, 홍길동, 서울지점\nkimsj, 김수진, 부산지점'} value={bulkText} onChange={(e) => setBulkText(e.target.value)} style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.84rem', fontFamily: 'monospace' }} />
+
+              {bulkPreview.length > 0 && (
+                <div style={{ backgroundColor: '#0b1220', border: '1px solid #24344f', borderRadius: '10px', padding: '10px 12px', fontSize: '0.78rem' }}>
+                  <div style={{ color: '#cbd5e1', fontWeight: 700, marginBottom: '6px' }}>
+                    사전 검증 미리보기 — 신규 <strong style={{ color: '#4ade80' }}>{bulkPreview.filter((x) => x.status === 'new').length}명</strong> · 중복/기존 <strong style={{ color: '#fbbf24' }}>{bulkPreview.filter((x) => x.status !== 'new').length}건</strong>
+                  </div>
+                  <div style={{ maxHeight: '130px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {bulkPreview.slice(0, 20).map((row, idx) => (
+                      <div key={idx} style={{ display: 'flex', gap: '10px', color: row.status === 'new' ? '#e2e8f0' : '#94a3b8' }}>
+                        <span style={{ color: row.status === 'new' ? '#4ade80' : '#fbbf24', fontWeight: 700, minWidth: '48px' }}>
+                          {row.status === 'new' ? '[신규]' : row.status === 'exists' ? '[기존]' : '[중복]'}
+                        </span>
+                        <span>{row.user_id}</span>
+                        <span>{row.name}</span>
+                        <span style={{ color: '#64748b' }}>{row.team}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.8rem', color: '#4ade80' }}>{bulkMsg}</span>
                 <button type="submit" style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.83rem', cursor: 'pointer' }}>
-                  + 일괄 등록
+                  + 일괄 등록 ({bulkPreview.filter((x) => x.status === 'new').length}명)
                 </button>
               </div>
             </form>
 
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ position: 'relative', width: '230px' }}>
+                <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                <input type="search" placeholder="계정 아이디·이름 검색..." value={userSearch} onChange={(e) => setUserSearch(e.target.value)} style={{ width: '100%', padding: '7px 10px 7px 30px', borderRadius: '8px', border: '1px solid #2b3e5c', backgroundColor: '#131e33', color: '#fff', fontSize: '0.8rem' }} />
+              </div>
+              <select value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label="계정 지점 필터" style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid #2b3e5c', backgroundColor: '#131e33', color: '#fff', fontSize: '0.8rem' }}>
+                <option value="전체">전체 지점/팀</option>
+                {teams.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+
             <section style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', overflow: 'hidden' }}>
               <div style={{ padding: '12px 16px', backgroundColor: '#182742', borderBottom: '1px solid #24344f', fontWeight: 800, fontSize: '0.92rem' }}>
-                등록된 국내영업 계정 ({users.length}명)
+                등록된 국내영업 계정 ({filteredUsers.length} / {users.length}명)
               </div>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
@@ -495,7 +568,7 @@ export default function AdminPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {users.map((u) => (
+                    {filteredUsers.map((u) => (
                       <tr key={u.user_id} style={{ borderBottom: '1px solid #1e2d47', opacity: u.is_active ? 1 : 0.55 }}>
                         <td style={{ padding: '10px 14px', color: '#38bdf8', fontWeight: 700 }}>{u.user_id}</td>
                         <td style={{ padding: '10px 14px', fontWeight: 600 }}>{u.name}</td>
@@ -508,7 +581,7 @@ export default function AdminPage({
                           <button onClick={() => handleToggleUserActive(u)} style={{ padding: '5px 9px', borderRadius: '7px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: u.is_active ? '#4ade80' : '#f87171', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}>
                             {u.is_active ? '활성' : '정지됨'}
                           </button>
-                          <button onClick={() => handleDeleteUser(u.user_id)} style={{ padding: '5px 7px', borderRadius: '7px', border: '1px solid rgba(248,113,113,0.35)', backgroundColor: 'transparent', color: '#f87171', cursor: 'pointer' }}>
+                          <button onClick={() => handleDeleteUser(u.user_id)} aria-label={`${u.user_id} 계정 삭제`} title="계정 삭제" style={{ padding: '5px 7px', borderRadius: '7px', border: '1px solid rgba(248,113,113,0.35)', backgroundColor: 'transparent', color: '#f87171', cursor: 'pointer' }}>
                             <Trash2 size={13} />
                           </button>
                         </td>
@@ -521,26 +594,64 @@ export default function AdminPage({
           </div>
         )}
 
-        {/* TAB 3: Content Visibility & YouTube Control */}
+        {/* TAB 3: Content Visibility & YouTube Candidates */}
         {section === 'visibility' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ backgroundColor: 'rgba(229,184,92,0.1)', border: '1px solid rgba(229,184,92,0.35)', borderRadius: '10px', padding: '10px 14px', fontSize: '0.8rem', color: '#f3e5c0' }}>
+              <strong>저장 범위 구분:</strong> 「영업 계정·사용 통계」는 DB에 실시간 저장되며, 아래 「노출 ON/OFF · 영상 ID 변경」은 <strong>이 브라우저 로컬 미리보기</strong>로 먼저 테스트한 뒤 우측 <strong>[설정 JSON 내보내기]</strong>로 전체 배포에 반영합니다.
+            </div>
+
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
               <div style={{ position: 'relative', width: 'min(340px, 100%)' }}>
                 <Search size={15} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                 <input type="search" placeholder="술식 또는 가이드 검색..." value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%', padding: '8px 12px 8px 34px', borderRadius: '9px', border: '1px solid #2b3e5c', backgroundColor: '#131e33', color: '#fff', fontSize: '0.83rem' }} />
               </div>
               <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+                {ytCandidates.length > 0 && (
+                  <button onClick={() => setShowYtDrawer((v) => !v)} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(248,113,113,0.45)', backgroundColor: showYtDrawer ? 'rgba(248,113,113,0.18)' : '#1b2942', color: '#fca5a5', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}>
+                    <Film size={14} /> @megagenglobal 수집 후보 ({ytCandidates.length})
+                  </button>
+                )}
                 <button onClick={() => setIsAddOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '8px 12px', borderRadius: '8px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}>
                   <Plus size={14} /> 프로토콜 추가
                 </button>
                 <button onClick={handleExportVisibilityJson} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: '#e2e8f0', fontWeight: 600, fontSize: '0.8rem', cursor: 'pointer' }}>
                   <Download size={14} /> 설정 JSON 내보내기
                 </button>
-                <button onClick={onResetDefaults} title="로컬 노출 설정 초기화" style={{ padding: '8px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: '#94a3b8', cursor: 'pointer' }}>
-                  <RotateCcw size={14} />
+                <button onClick={onResetDefaults} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: '#94a3b8', fontSize: '0.78rem', cursor: 'pointer' }}>
+                  <RotateCcw size={13} /> 로컬 초기화
                 </button>
               </div>
             </div>
+
+            {showYtDrawer && ytCandidates.length > 0 && (
+              <section style={{ backgroundColor: '#131e33', border: '1px solid rgba(248,113,113,0.35)', borderRadius: '14px', overflow: 'hidden' }}>
+                <div style={{ padding: '11px 16px', backgroundColor: '#1e2438', borderBottom: '1px solid #24344f', fontWeight: 800, fontSize: '0.88rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>@megagenglobal 수집 영상 후보 ({ytCandidates.length}편 · 갱신: <code>npm run sync:youtube</code>)</span>
+                  <button onClick={() => setShowYtDrawer(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '0.78rem' }}>접기</button>
+                </div>
+                <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
+                  {ytCandidates.map((v) => (
+                    <div key={v.videoId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '9px 16px', borderBottom: '1px solid #1e2d47', fontSize: '0.8rem', flexWrap: 'wrap' }}>
+                      <div style={{ flex: 1, minWidth: '220px' }}>
+                        <span style={{ fontSize: '0.69rem', fontWeight: 700, padding: '1px 6px', borderRadius: '5px', backgroundColor: '#1b2942', color: '#38bdf8', marginRight: '6px' }}>{v.type}</span>
+                        <strong>{v.title}</strong> <span style={{ color: '#8da0bc' }}>({v.duration})</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard?.writeText(v.videoId);
+                          setCopiedYtId(v.videoId);
+                          setTimeout(() => setCopiedYtId(null), 1500);
+                        }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '4px 9px', borderRadius: '7px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: copiedYtId === v.videoId ? '#4ade80' : '#cbd5e1', fontSize: '0.74rem', cursor: 'pointer' }}
+                      >
+                        {copiedYtId === v.videoId ? <Check size={12} /> : <Copy size={12} />} {copiedYtId === v.videoId ? 'ID 복사됨' : v.videoId}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', overflow: 'hidden' }}>
               <div style={{ padding: '12px 16px', backgroundColor: '#182742', borderBottom: '1px solid #24344f', fontWeight: 800, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '7px' }}>
@@ -599,7 +710,7 @@ export default function AdminPage({
 
       {isAddOpen && (
         <div onClick={(e) => { if (e.target === e.currentTarget) setIsAddOpen(false); }} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5,10,20,0.78)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-          <form onSubmit={(e) => { e.preventDefault(); if (!newForm.title.trim()) return; onAddProtocol(newForm); setIsAddOpen(false); }} style={{ width: 'min(480px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '16px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <form role="dialog" aria-modal="true" onSubmit={(e) => { e.preventDefault(); if (!newForm.title.trim()) return; onAddProtocol(newForm); setIsAddOpen(false); }} style={{ width: 'min(480px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '16px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>새 임상 프로토콜 추가</h3>
             <input required placeholder="영문 술식명" value={newForm.title} onChange={(e) => setNewForm({ ...newForm, title: e.target.value })} style={{ padding: '9px 11px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff' }} />
             <input placeholder="한글 부제" value={newForm.koTitle} onChange={(e) => setNewForm({ ...newForm, koTitle: e.target.value })} style={{ padding: '9px 11px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff' }} />

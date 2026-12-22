@@ -24,7 +24,7 @@ const IS_OFFLINE = IS_OFFLINE_CLIENT || IS_OFFLINE_SALES;
 
 const WEBHARD_DOWNLOAD_URL = 'https://webhard.imegagen.com:5001/sharing/e99B9RnxF';
 const PROTO_STORAGE_KEY = 'waterlase_protocols_hub_v4';
-const GUIDE_STORAGE_KEY = 'waterlase_guides_hub_v4';
+const GUIDE_STORAGE_KEY = 'waterlase_guides_hub_v5';
 const SALES_SESSION_KEY = 'waterlase_sales_session_v5';
 const ADMIN_SESSION_KEY = 'waterlase_admin_pw_v5';
 const WELCOME_DISMISSED_KEY = 'waterlase_hub_welcome_dismissed_v1';
@@ -292,6 +292,7 @@ export default function App() {
     return (
       <SalesPage
         protocols={visibleProtocols}
+        guides={visibleGuides}
         tips={PUBLIC_TIPS}
         getTipImageSrc={getTipImageSrc}
         salesSession={salesSession}
@@ -419,7 +420,7 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '4px', backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '10px', padding: '3px', flexWrap: 'wrap' }}>
+            <div className="hub-main-tabs">
               <button
                 onClick={() => setActiveTab('protocols')}
                 style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 12px', borderRadius: '7px', border: 'none', backgroundColor: activeTab === 'protocols' ? '#0284c7' : 'transparent', color: activeTab === 'protocols' ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
@@ -430,7 +431,7 @@ export default function App() {
                 onClick={() => setActiveTab('guides')}
                 style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 12px', borderRadius: '7px', border: 'none', backgroundColor: activeTab === 'guides' ? '#2563eb' : 'transparent', color: activeTab === 'guides' ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
               >
-                <Video size={14} /> 사용 가이드 · 인터뷰 <span style={{ opacity: 0.85, fontSize: '0.74rem' }}>({visibleGuides.length})</span>
+                <Video size={14} /> 가이드·인터뷰 <span style={{ opacity: 0.85, fontSize: '0.74rem' }}>({visibleGuides.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab('tips')}
@@ -479,7 +480,7 @@ export default function App() {
 
       {/* Main */}
       <main className="hub-main" style={{ flex: 1, maxWidth: '1560px', width: '100%', margin: '0 auto', padding: '18px 24px 48px' }}>
-        {showWelcome && (
+        {showWelcome && activeTab === 'protocols' && (
           <div style={{ backgroundColor: 'rgba(14, 165, 233, 0.1)', border: '1px solid rgba(56, 189, 248, 0.28)', borderRadius: '12px', padding: '10px 14px', marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', fontSize: '0.8rem', color: '#e2e8f0', lineHeight: 1.5 }}>
             <div>
               <strong style={{ color: '#38bdf8' }}>처음 오셨나요? </strong>
@@ -867,15 +868,20 @@ export default function App() {
       {/* User Guide / Interview Video Modal */}
       {activeGuide && (
         <div onClick={(e) => { if (e.target === e.currentTarget) setActiveGuide(null); }} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5,10,20,0.8)', backdropFilter: 'blur(6px)', zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-          <div style={{ width: 'min(920px, 100%)', backgroundColor: '#111c30', border: '1px solid #2a3d5c', borderRadius: '18px', overflow: 'hidden' }}>
+          <div role="dialog" aria-modal="true" style={{ width: 'min(920px, 100%)', backgroundColor: '#111c30', border: '1px solid #2a3d5c', borderRadius: '18px', overflow: 'hidden' }}>
             <div style={{ background: '#13254b', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
               <div>
                 <div style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 700 }}>{activeGuide.model} · {activeGuide.lang} · {activeGuide.duration}</div>
                 <h3 style={{ margin: '2px 0 0 0', fontSize: '1.08rem', fontWeight: 800, color: '#f8fafc' }}>{activeGuide.title}</h3>
               </div>
-              <button onClick={() => setActiveGuide(null)} style={{ backgroundColor: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '8px', padding: '6px 11px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                <X size={15} /> 닫기
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <a href={`https://youtu.be/${activeGuide.youtubeId}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.76rem', color: '#38bdf8', textDecoration: 'none', border: '1px solid rgba(56,189,248,0.4)', borderRadius: '7px', padding: '5px 9px', whiteSpace: 'nowrap' }}>
+                  YouTube ↗
+                </a>
+                <button onClick={() => setActiveGuide(null)} aria-label="닫기" style={{ backgroundColor: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '8px', padding: '6px 11px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                  <X size={15} /> 닫기
+                </button>
+              </div>
             </div>
             <div style={{ position: 'relative', aspectRatio: '16 / 9', backgroundColor: '#000' }}>
               <iframe

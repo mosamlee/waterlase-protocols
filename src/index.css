@@ -67,6 +67,33 @@ textarea {
   padding: 12px 24px;
 }
 
+.hub-main-tabs {
+  display: flex;
+  gap: 4px;
+  background-color: #131e33;
+  border: 1px solid #24344f;
+  border-radius: 10px;
+  padding: 3px;
+  flex-wrap: nowrap;
+}
+
+.hub-tip-variants {
+  padding: 10px 20px;
+  background-color: #0e1729;
+  border-bottom: 1px solid #24344f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hub-tip-variants::-webkit-scrollbar {
+  display: none;
+}
+
 .hub-categories {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -134,7 +161,34 @@ textarea {
 }
 
 @media (max-width: 1180px) {
-  .hub-categories {
+  .hub-main-tabs {
+  display: flex;
+  gap: 4px;
+  background-color: #131e33;
+  border: 1px solid #24344f;
+  border-radius: 10px;
+  padding: 3px;
+  flex-wrap: nowrap;
+}
+
+.hub-tip-variants {
+  padding: 10px 20px;
+  background-color: #0e1729;
+  border-bottom: 1px solid #24344f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hub-tip-variants::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-categories {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -155,12 +209,54 @@ textarea {
 @media (max-width: 768px) {
   .hub-header {
     position: relative;
-    padding: 12px 14px;
+    padding: 10px 12px;
+  }
+  .hub-main-tabs {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hub-main-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .hub-main-tabs button {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    font-size: 0.78rem !important;
+    padding: 6px 10px !important;
   }
   .hub-main {
     padding: 14px 14px 40px !important;
   }
-  .hub-categories {
+  .hub-main-tabs {
+  display: flex;
+  gap: 4px;
+  background-color: #131e33;
+  border: 1px solid #24344f;
+  border-radius: 10px;
+  padding: 3px;
+  flex-wrap: nowrap;
+}
+
+.hub-tip-variants {
+  padding: 10px 20px;
+  background-color: #0e1729;
+  border-bottom: 1px solid #24344f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hub-tip-variants::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-categories {
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;

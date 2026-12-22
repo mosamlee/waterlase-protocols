@@ -82,10 +82,10 @@ export default function TipModal({
           </button>
         </div>
 
-        {/* Variant Switcher */}
+        {/* Variant Switcher (single horizontal swipe row on mobile so tip photo stays above fold) */}
         {relatedVariants && relatedVariants.length > 1 && (
-          <div style={{ padding: '10px 20px', backgroundColor: '#0e1729', borderBottom: '1px solid #24344f', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.76rem', color: '#94a3b8', marginRight: '4px' }}>동일 계열 규격:</span>
+          <div className="hub-tip-variants">
+            <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginRight: '4px', whiteSpace: 'nowrap', flexShrink: 0 }}>규격({relatedVariants.length}):</span>
             {relatedVariants.map((v) => {
               const active = v.id === tip.id;
               return (
@@ -93,7 +93,7 @@ export default function TipModal({
                   key={v.id}
                   onClick={() => onSwitchTip(v)}
                   style={{
-                    fontSize: '0.76rem',
+                    fontSize: '0.75rem',
                     padding: '4px 10px',
                     borderRadius: '999px',
                     border: active ? '1px solid #2dd4bf' : '1px solid #2c3f60',
@@ -101,6 +101,8 @@ export default function TipModal({
                     color: active ? '#2dd4bf' : '#cbd5e1',
                     fontWeight: active ? 700 : 500,
                     cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                   }}
                 >
                   {v.name}

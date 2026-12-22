@@ -99,6 +99,7 @@ export default function ProtocolModal({
             <button
               onClick={onPrev}
               title="이전 술식 (←)"
+              aria-label="이전 술식"
               style={{
                 backgroundColor: 'rgba(255,255,255,0.08)',
                 border: '1px solid rgba(255,255,255,0.16)',
@@ -117,6 +118,7 @@ export default function ProtocolModal({
             <button
               onClick={onNext}
               title="다음 술식 (→)"
+              aria-label="다음 술식"
               style={{
                 backgroundColor: 'rgba(255,255,255,0.08)',
                 border: '1px solid rgba(255,255,255,0.16)',

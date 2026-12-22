@@ -1,12 +1,21 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Activity, Lock, LogOut, Search, Copy, Check, ShieldAlert,
-  Tag, ArrowLeft, KeyRound, BookOpen, Wrench, X
+  Tag, ArrowLeft, KeyRound, BookOpen, Wrench, Video, Play, X
 } from 'lucide-react';
 import ProtocolModal from './ProtocolModal';
 import TipModal from './TipModal';
 import MemoModal from './MemoModal';
 import { makeTipFallbackSvg } from '../utils/tipFallback';
+
+const SALES_CATS = [
+  { key: '전체', short: '전체' },
+  { key: '1. Hygiene Care – Inflammation Control', short: '1. Hygiene' },
+  { key: '2. Soft Tissue Cutting', short: '2. Soft Tissue' },
+  { key: '3. Soft & Hard Tissue – Definitive Treatment', short: '3. Soft & Hard' },
+  { key: '4. Esthetics', short: '4. Esthetics' },
+  { key: '5. Endodontics', short: '5. Endo' },
+];
 
 function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -21,6 +30,7 @@ function detectDevice() {
 
 export default function SalesPage({
   protocols,
+  guides = [],
   tips,
   getTipImageSrc,
   salesSession,
@@ -34,18 +44,23 @@ export default function SalesPage({
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  const [tab, setTab] = useState('protocols'); // 'protocols' | 'tips'
+  const [tab, setTab] = useState('protocols'); // 'protocols' | 'guides' | 'tips'
+  const [selectedCat, setSelectedCat] = useState('전체');
+  const [quickFilter, setQuickFilter] = useState('all'); // 'all' | 'video' | 'salesOnly'
   const [q, setQ] = useState('');
+
   const [activeProtocolId, setActiveProtocolId] = useState(null);
+  const [activeGuide, setActiveGuide] = useState(null);
   const [activeTip, setActiveTip] = useState(null);
   const [isMemoOpen, setIsMemoOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
   const [copiedMentId, setCopiedMentId] = useState(null);
 
-  // Self-service password change modal
+  // Self-service password change modal with confirm field
   const [isPwOpen, setIsPwOpen] = useState(false);
   const [curPw, setCurPw] = useState('');
   const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
   const [pwMsg, setPwMsg] = useState('');
 
   const track = useCallback(
@@ -98,6 +113,14 @@ export default function SalesPage({
   const handleChangePassword = async (e) => {
     e.preventDefault();
     setPwMsg('');
+    if (newPw.length < 4) {
+      setPwMsg('새 비밀번호는 4자 이상으로 입력해 주세요.');
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setPwMsg('새 비밀번호와 확인 입력이 일치하지 않습니다.');
+      return;
+    }
     try {
       const res = await fetch('/api/sales-auth', {
         method: 'POST',
@@ -117,6 +140,7 @@ export default function SalesPage({
       setPwMsg('비밀번호가 변경되었습니다.');
       setCurPw('');
       setNewPw('');
+      setConfirmPw('');
       setTimeout(() => { setIsPwOpen(false); setPwMsg(''); }, 1200);
     } catch {
       setPwMsg('서버 연결에 실패했습니다.');
@@ -145,11 +169,19 @@ export default function SalesPage({
 
   const filteredProtocols = useMemo(() => {
     const s = q.trim().toLowerCase();
-    if (!s) return allProtocols;
-    return allProtocols.filter((p) =>
-      `${p.title} ${p.koTitle || ''} ${p.category} ${p.tip} ${p.salesMent || ''}`.toLowerCase().includes(s)
-    );
-  }, [allProtocols, q]);
+    return allProtocols.filter((p) => {
+      if (selectedCat !== '전체' && p.category !== selectedCat) return false;
+      if (quickFilter === 'video' && !p.youtubeId) return false;
+      if (quickFilter === 'salesOnly' && !p.salesOnly) return false;
+      if (!s) return true;
+      return `${p.title} ${p.koTitle || ''} ${p.category} ${p.tip} ${p.salesMent || ''}`.toLowerCase().includes(s);
+    });
+  }, [allProtocols, selectedCat, quickFilter, q]);
+
+  const filteredGuides = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return guides.filter((g) => !s || `${g.title} ${g.subtitle} ${g.model}`.toLowerCase().includes(s));
+  }, [guides, q]);
 
   const filteredTips = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -168,10 +200,46 @@ export default function SalesPage({
     [activeProtocol, allProtocols]
   );
 
-  const openProtocol = (p) => {
-    setActiveProtocolId(p.id);
-    track('protocol_view', p.id, p.title);
-  };
+  const navList = filteredProtocols.length > 0 ? filteredProtocols : allProtocols;
+  const activeIndex = activeProtocolId ? navList.findIndex((p) => p.id === activeProtocolId) : -1;
+
+  const openProtocol = useCallback(
+    (p) => {
+      setActiveProtocolId(p.id);
+      track('protocol_view', p.id, p.title);
+    },
+    [track]
+  );
+
+  const handlePrevProtocol = useCallback(() => {
+    if (navList.length < 2) return;
+    const prevIdx = (activeIndex - 1 + navList.length) % navList.length;
+    openProtocol(navList[prevIdx]);
+  }, [navList, activeIndex, openProtocol]);
+
+  const handleNextProtocol = useCallback(() => {
+    if (navList.length < 2) return;
+    const nextIdx = (activeIndex + 1 + navList.length) % navList.length;
+    openProtocol(navList[nextIdx]);
+  }, [navList, activeIndex, openProtocol]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (isPwOpen) { setIsPwOpen(false); return; }
+        if (activeTip) { setActiveTip(null); return; }
+        if (activeGuide) { setActiveGuide(null); return; }
+        if (isMemoOpen) { setIsMemoOpen(false); return; }
+        if (activeProtocolId) { setActiveProtocolId(null); return; }
+      }
+      if (activeProtocolId && !activeTip && !activeGuide && !isMemoOpen && !isPwOpen && !e.target.matches('input,textarea')) {
+        if (e.key === 'ArrowRight') handleNextProtocol();
+        if (e.key === 'ArrowLeft') handlePrevProtocol();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isPwOpen, activeTip, activeGuide, isMemoOpen, activeProtocolId, handleNextProtocol, handlePrevProtocol]);
 
   const openTipByCode = (rawCode) => {
     const code = String(rawCode).trim().toUpperCase();
@@ -187,10 +255,7 @@ export default function SalesPage({
   if (!salesSession || !overlay) {
     return (
       <div style={{ minHeight: '100vh', backgroundColor: '#0b1220', color: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-        <form
-          onSubmit={handleLogin}
-          style={{ width: 'min(420px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '18px', padding: '28px 24px', boxShadow: '0 24px 60px -15px rgba(0,0,0,0.6)' }}
-        >
+        <form onSubmit={handleLogin} style={{ width: 'min(420px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '18px', padding: '28px 24px', boxShadow: '0 24px 60px -15px rgba(0,0,0,0.6)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
             <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'linear-gradient(135deg, #0ea5e9, #1d4ed8)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Lock size={20} color="#fff" />
@@ -206,37 +271,15 @@ export default function SalesPage({
             <span style={{ color: '#94a3b8' }}>※ 초기 비밀번호는 본인 영문 아이디와 동일합니다. (로그인 후 변경 가능)</span>
           </p>
 
-          <input
-            type="text"
-            placeholder="영문 아이디 (예: sales01)"
-            value={userIdInput}
-            onChange={(e) => setUserIdInput(e.target.value)}
-            autoFocus
-            autoCapitalize="none"
-            style={{ width: '100%', padding: '11px 13px', borderRadius: '10px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.92rem', marginBottom: '10px' }}
-          />
-          <input
-            type="password"
-            placeholder="비밀번호 (초기값 = 영문 아이디)"
-            value={passwordInput}
-            onChange={(e) => setPasswordInput(e.target.value)}
-            style={{ width: '100%', padding: '11px 13px', borderRadius: '10px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.92rem', marginBottom: '10px' }}
-          />
+          <input type="text" placeholder="영문 아이디 (예: sales01)" value={userIdInput} onChange={(e) => setUserIdInput(e.target.value)} autoFocus autoCapitalize="none" style={{ width: '100%', padding: '11px 13px', borderRadius: '10px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.92rem', marginBottom: '10px' }} />
+          <input type="password" placeholder="비밀번호 (초기값 = 영문 아이디)" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} style={{ width: '100%', padding: '11px 13px', borderRadius: '10px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.92rem', marginBottom: '10px' }} />
           {loginError && <div style={{ color: '#f87171', fontSize: '0.8rem', marginBottom: '10px' }}>{loginError}</div>}
 
-          <button
-            type="submit"
-            disabled={isLoggingIn}
-            style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.92rem', cursor: 'pointer', marginBottom: '12px' }}
-          >
+          <button type="submit" disabled={isLoggingIn} style={{ width: '100%', padding: '11px', borderRadius: '10px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, fontSize: '0.92rem', cursor: 'pointer', marginBottom: '12px' }}>
             {isLoggingIn ? '로그인 확인 중...' : '영업 포털 로그인'}
           </button>
 
-          <button
-            type="button"
-            onClick={onGoPublic}
-            style={{ width: '100%', padding: '9px', borderRadius: '10px', border: '1px solid #2b3e5c', backgroundColor: 'transparent', color: '#94a3b8', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-          >
+          <button type="button" onClick={onGoPublic} style={{ width: '100%', padding: '9px', borderRadius: '10px', border: '1px solid #2b3e5c', backgroundColor: 'transparent', color: '#94a3b8', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
             <ArrowLeft size={14} /> 원장님 공개 화면(/) 보기
           </button>
         </form>
@@ -249,62 +292,57 @@ export default function SalesPage({
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#0b1220', color: '#f8fafc' }}>
-      {/* Dedicated Sales Header (Read-only, zero admin/edit buttons!) */}
       <header className="hub-header">
-        <div style={{ maxWidth: '1500px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div style={{ maxWidth: '1500px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', flex: '1 1 auto' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
               <div style={{ width: '36px', height: '36px', borderRadius: '9px', background: 'linear-gradient(135deg, #e5b85c, #b8913a)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Activity size={19} color="#0b1220" />
               </div>
               <div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800 }}>Waterlase 국내영업 포털</div>
-                <div style={{ fontSize: '0.73rem', color: '#e5b85c' }}>
-                  {user.name} ({user.userId}){user.team ? ` · ${user.team}` : ''} · 읽기/복사 전용
+                <div style={{ fontSize: '1.03rem', fontWeight: 800 }}>Waterlase 국내영업 포털</div>
+                <div style={{ fontSize: '0.72rem', color: '#e5b85c' }}>
+                  {user.name} ({user.userId}){user.team ? ` · ${user.team}` : ''}
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '4px', backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '10px', padding: '3px' }}>
-              <button onClick={() => setTab('protocols')} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 12px', borderRadius: '7px', border: 'none', backgroundColor: tab === 'protocols' ? '#0284c7' : 'transparent', color: tab === 'protocols' ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: '0.81rem', cursor: 'pointer' }}>
-                <BookOpen size={14} /> 상담 멘트 · 프로토콜 ({allProtocols.length})
+            <div className="hub-main-tabs">
+              <button onClick={() => setTab('protocols')} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 11px', borderRadius: '7px', border: 'none', backgroundColor: tab === 'protocols' ? '#0284c7' : 'transparent', color: tab === 'protocols' ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}>
+                <BookOpen size={14} /> 상담·프로토콜 ({allProtocols.length})
               </button>
-              <button onClick={() => setTab('tips')} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 12px', borderRadius: '7px', border: 'none', backgroundColor: tab === 'tips' ? '#0d9488' : 'transparent', color: tab === 'tips' ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: '0.81rem', cursor: 'pointer' }}>
-                <Wrench size={14} /> 팁 사양 · USD ({filteredTips.length})
+              <button onClick={() => setTab('guides')} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 11px', borderRadius: '7px', border: 'none', backgroundColor: tab === 'guides' ? '#2563eb' : 'transparent', color: tab === 'guides' ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}>
+                <Video size={14} /> 가이드·인터뷰 ({guides.length})
+              </button>
+              <button onClick={() => setTab('tips')} style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '6px 11px', borderRadius: '7px', border: 'none', backgroundColor: tab === 'tips' ? '#0d9488' : 'transparent', color: tab === 'tips' ? '#fff' : '#94a3b8', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}>
+                <Wrench size={14} /> 팁·USD ({filteredTips.length})
               </button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-            <div className="hub-search-wrap" style={{ position: 'relative', width: '210px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <div className="hub-search-wrap" style={{ position: 'relative', width: '200px' }}>
               <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
-              <input type="search" placeholder="술식, 팁, 상담 멘트 검색..." value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%', padding: '7px 10px 7px 31px', borderRadius: '8px', border: '1px solid #2b3e5c', backgroundColor: '#131e33', color: '#fff', fontSize: '0.81rem' }} />
+              <input type="search" placeholder="술식, 팁, 상담 멘트 검색..." value={q} onChange={(e) => setQ(e.target.value)} style={{ width: '100%', padding: '7px 10px 7px 31px', borderRadius: '8px', border: '1px solid #2b3e5c', backgroundColor: '#131e33', color: '#fff', fontSize: '0.8rem' }} />
             </div>
 
             {memos.length > 0 && (
-              <button
-                onClick={() => { setIsMemoOpen(true); track('memo_view', 'memos', '검수 메모 18건'); }}
-                style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '7px 11px', borderRadius: '8px', border: '1px solid rgba(229,184,92,0.4)', backgroundColor: 'rgba(229,184,92,0.14)', color: '#e5b85c', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
-              >
-                <ShieldAlert size={14} /> 검수 메모 ({memos.length})
+              <button onClick={() => { setIsMemoOpen(true); track('memo_view', 'memos', '검수 메모 18건'); }} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(229,184,92,0.4)', backgroundColor: 'rgba(229,184,92,0.14)', color: '#e5b85c', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
+                <ShieldAlert size={13} /> 검수 ({memos.length})
               </button>
             )}
 
-            <button
-              onClick={onGoPublic}
-              title="원장님과 화면을 같이 볼 때 공개 화면(/)으로 전환"
-              style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '7px 11px', borderRadius: '8px', border: '1px solid #0284c7', backgroundColor: 'rgba(2,132,199,0.16)', color: '#38bdf8', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
-            >
-              <ArrowLeft size={14} /> 원장님 공개 화면(/)
+            <button onClick={onGoPublic} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #0284c7', backgroundColor: 'rgba(2,132,199,0.16)', color: '#38bdf8', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' }}>
+              <ArrowLeft size={13} /> 원장님(/)
             </button>
 
             {!isOfflineSales && (
               <>
-                <button onClick={() => { setPwMsg(''); setIsPwOpen(true); }} title="비밀번호 변경" style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: '#cbd5e1', fontWeight: 600, fontSize: '0.79rem', cursor: 'pointer' }}>
-                  <KeyRound size={13} /> 비번 변경
+                <button onClick={() => { setPwMsg(''); setIsPwOpen(true); }} title="내 비밀번호 변경" aria-label="비밀번호 변경" style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 9px', borderRadius: '8px', border: '1px solid #354b6e', backgroundColor: '#1b2942', color: '#cbd5e1', fontWeight: 600, fontSize: '0.78rem', cursor: 'pointer' }}>
+                  <KeyRound size={13} /> 비번
                 </button>
-                <button onClick={onLogout} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 10px', borderRadius: '8px', border: '1px solid rgba(248,113,113,0.35)', backgroundColor: '#1e293b', color: '#f87171', fontWeight: 600, fontSize: '0.79rem', cursor: 'pointer' }}>
-                  <LogOut size={13} /> 로그아웃
+                <button onClick={onLogout} aria-label="로그아웃" style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '7px 9px', borderRadius: '8px', border: '1px solid rgba(248,113,113,0.35)', backgroundColor: '#1e293b', color: '#f87171', fontWeight: 600, fontSize: '0.78rem', cursor: 'pointer' }}>
+                  <LogOut size={13} />
                 </button>
               </>
             )}
@@ -312,66 +350,129 @@ export default function SalesPage({
         </div>
       </header>
 
-      <main className="hub-main" style={{ maxWidth: '1500px', margin: '0 auto', padding: '18px 24px 48px' }}>
-        {tab === 'protocols' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
-            {filteredProtocols.map((p) => (
-              <div
-                key={p.id}
-                className="hub-card"
-                onClick={() => openProtocol(p)}
-                style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '9px', cursor: 'pointer' }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.71rem', color: '#38bdf8', fontWeight: 700 }}>{p.category}</span>
-                  <div style={{ display: 'flex', gap: '5px' }}>
-                    {p.salesOnly && <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#fb923c', backgroundColor: 'rgba(249,115,22,0.16)', padding: '2px 7px', borderRadius: '6px' }}>사내 전용</span>}
-                    {p.grade && <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#e5b85c', backgroundColor: 'rgba(229,184,92,0.14)', padding: '2px 7px', borderRadius: '6px' }}>근거 {p.grade}</span>}
+      <main className="hub-main" style={{ maxWidth: '1500px', margin: '0 auto', padding: '16px 24px 48px' }}>
+        {tab === 'protocols' && (
+          <>
+            {/* 5-Category Horizontal Filter Bar */}
+            <div className="hub-categories" style={{ marginBottom: '12px' }}>
+              {SALES_CATS.map((c) => {
+                const active = selectedCat === c.key;
+                const cnt = c.key === '전체' ? allProtocols.length : allProtocols.filter((p) => p.category === c.key).length;
+                return (
+                  <button
+                    key={c.key}
+                    className="hub-cat-btn"
+                    onClick={() => setSelectedCat(c.key)}
+                    style={{ border: active ? '1px solid #38bdf8' : '1px solid #24344f', backgroundColor: active ? 'rgba(2,132,199,0.2)' : '#131e33', color: active ? '#f8fafc' : '#cbd5e1' }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: active ? '#38bdf8' : '#f1f5f9' }}>{c.short}</span>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: '999px', backgroundColor: active ? '#0284c7' : '#1e2f4d', color: active ? '#fff' : '#94a3b8' }}>{cnt}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+                {[
+                  { id: 'all', label: `전체 (${filteredProtocols.length})` },
+                  { id: 'video', label: `🎬 영상 있음 (${allProtocols.filter((p) => p.youtubeId).length})` },
+                  { id: 'salesOnly', label: `🔒 사내 전용 (${allProtocols.filter((p) => p.salesOnly).length})` },
+                ].map((f) => (
+                  <button key={f.id} onClick={() => setQuickFilter(f.id)} style={{ padding: '5px 11px', borderRadius: '999px', border: quickFilter === f.id ? '1px solid #e5b85c' : '1px solid #24344f', backgroundColor: quickFilter === f.id ? 'rgba(229,184,92,0.16)' : '#131e33', color: quickFilter === f.id ? '#e5b85c' : '#94a3b8', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ fontSize: '0.77rem', color: '#8da0bc' }}>표시 중 {filteredProtocols.length}건 · 카드 클릭 시 상담 멘트/근거 열람</div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: '15px' }}>
+              {filteredProtocols.map((p) => (
+                <div key={p.id} className="hub-card" onClick={() => openProtocol(p)} style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', padding: '15px', display: 'flex', flexDirection: 'column', gap: '9px', cursor: 'pointer' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.71rem', color: '#38bdf8', fontWeight: 700 }}>{p.category}</span>
+                    <div style={{ display: 'flex', gap: '5px' }}>
+                      {p.salesOnly && <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#fb923c', backgroundColor: 'rgba(249,115,22,0.16)', padding: '2px 7px', borderRadius: '6px' }}>사내 전용</span>}
+                      {p.grade && <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#e5b85c', backgroundColor: 'rgba(229,184,92,0.14)', padding: '2px 7px', borderRadius: '6px' }}>근거 {p.grade}</span>}
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '1.03rem', fontWeight: 800 }}>
-                    {p.youtubeId ? '🎬 ' : ''}{p.title}
-                  </h3>
-                  <div style={{ fontSize: '0.78rem', color: '#8da0bc', marginTop: '2px' }}>{p.koTitle}</div>
-                </div>
-                <p style={{ margin: 0, fontSize: '0.81rem', color: '#cbd5e1', lineHeight: 1.5 }}>{p.headline || p.summary}</p>
-                <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', paddingTop: '6px', borderTop: '1px solid #1e2d47' }}>
-                  <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-                    {(p.tips || []).slice(0, 3).map((tc) => (
-                      <button key={tc} onClick={(e) => { e.stopPropagation(); openTipByCode(tc); }} style={{ fontSize: '0.71rem', fontWeight: 700, padding: '2px 7px', borderRadius: '6px', backgroundColor: 'rgba(45,212,191,0.12)', border: '1px solid rgba(45,212,191,0.32)', color: '#2dd4bf', cursor: 'pointer' }}>
-                        {tc} ↗
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800 }}>
+                      {p.youtubeId ? '🎬 ' : ''}{p.title}
+                    </h3>
+                    <div style={{ fontSize: '0.77rem', color: '#8da0bc', marginTop: '2px' }}>{p.koTitle}</div>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.5 }}>{p.headline || p.summary}</p>
+                  <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', paddingTop: '6px', borderTop: '1px solid #1e2d47' }}>
+                    <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                      {(p.tips || []).slice(0, 3).map((tc) => (
+                        <button key={tc} onClick={(e) => { e.stopPropagation(); openTipByCode(tc); }} style={{ fontSize: '0.71rem', fontWeight: 700, padding: '2px 7px', borderRadius: '6px', backgroundColor: 'rgba(45,212,191,0.12)', border: '1px solid rgba(45,212,191,0.32)', color: '#2dd4bf', cursor: 'pointer' }}>
+                          {tc} ↗
+                        </button>
+                      ))}
+                    </div>
+                    {p.salesMent && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          copyText(`[${p.title}]\n${p.headline || ''}\n\n${p.salesMent}`);
+                          setCopiedMentId(p.id);
+                          track('ment_copy', p.id, p.title);
+                          setTimeout(() => setCopiedMentId(null), 1800);
+                        }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.73rem', fontWeight: 700, padding: '5px 9px', borderRadius: '7px', border: '1px solid rgba(229,184,92,0.45)', backgroundColor: copiedMentId === p.id ? 'rgba(34,197,94,0.2)' : 'rgba(229,184,92,0.14)', color: copiedMentId === p.id ? '#4ade80' : '#e5b85c', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                      >
+                        {copiedMentId === p.id ? <Check size={12} /> : <Copy size={12} />}
+                        {copiedMentId === p.id ? '복사됨' : '멘트 복사'}
                       </button>
-                    ))}
+                    )}
                   </div>
-                  {p.salesMent && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        copyText(`[${p.title}]\n${p.headline || ''}\n\n${p.salesMent}`);
-                        setCopiedMentId(p.id);
-                        track('ment_copy', p.id, p.title);
-                        setTimeout(() => setCopiedMentId(null), 1800);
-                      }}
-                      style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.73rem', fontWeight: 700, padding: '5px 9px', borderRadius: '7px', border: '1px solid rgba(229,184,92,0.45)', backgroundColor: copiedMentId === p.id ? 'rgba(34,197,94,0.2)' : 'rgba(229,184,92,0.14)', color: copiedMentId === p.id ? '#4ade80' : '#e5b85c', cursor: 'pointer', whiteSpace: 'nowrap' }}
-                    >
-                      {copiedMentId === p.id ? <Check size={12} /> : <Copy size={12} />}
-                      {copiedMentId === p.id ? '멘트 복사됨' : '상담 멘트 복사'}
-                    </button>
-                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab === 'guides' && (
+          <div className="hub-lineup-grid">
+            {filteredGuides.map((g) => (
+              <div
+                key={g.id}
+                className="hub-card"
+                onClick={() => { setActiveGuide(g); track('guide_play', g.id, g.title); }}
+                style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '16px', overflow: 'hidden', display: 'flex', flexDirection: 'column', cursor: 'pointer' }}
+              >
+                <div style={{ position: 'relative', aspectRatio: '16 / 9', backgroundColor: '#070d19', overflow: 'hidden' }}>
+                  <img src={`https://img.youtube.com/vi/${g.youtubeId}/hqdefault.jpg`} alt={g.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.9 }} />
+                  <span style={{ position: 'absolute', top: '10px', left: '10px', backgroundColor: g.group === 'user_guide' ? 'rgba(37,99,235,0.92)' : 'rgba(13,148,136,0.92)', color: '#fff', fontSize: '0.71rem', fontWeight: 700, padding: '3px 9px', borderRadius: '6px' }}>
+                    {g.group === 'user_guide' ? '📘 사용 가이드' : '🎤 유저 인터뷰'}
+                  </span>
+                  <span style={{ position: 'absolute', top: '10px', right: '10px', backgroundColor: 'rgba(11,18,32,0.85)', color: '#cbd5e1', fontSize: '0.7rem', fontWeight: 700, padding: '3px 8px', borderRadius: '6px' }}>
+                    {g.lang} · {g.duration}
+                  </span>
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'rgba(14,165,233,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Play size={20} color="#fff" fill="#fff" style={{ marginLeft: '3px' }} />
+                    </div>
+                  </div>
+                </div>
+                <div style={{ padding: '14px 15px', display: 'flex', flexDirection: 'column', gap: '5px', flex: 1 }}>
+                  <span style={{ fontSize: '0.71rem', color: '#38bdf8', fontWeight: 700 }}>{g.model}</span>
+                  <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, lineHeight: 1.35 }}>{g.title}</h3>
+                  <p style={{ margin: 0, fontSize: '0.79rem', color: '#8da0bc', lineHeight: 1.5 }}>{g.subtitle}</p>
                 </div>
               </div>
             ))}
           </div>
-        ) : (
+        )}
+
+        {tab === 'tips' && (
           <div className="hub-tips-grid">
             {filteredTips.map((tip) => (
-              <div
-                key={tip.id}
-                className="hub-card"
-                onClick={() => { setActiveTip(tip); track('tip_view', tip.sku, tip.name); }}
-                style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', overflow: 'hidden', display: 'flex', flexDirection: 'column', cursor: 'pointer' }}
-              >
+              <div key={tip.id} className="hub-card" onClick={() => { setActiveTip(tip); track('tip_view', tip.sku, tip.name); }} style={{ backgroundColor: '#131e33', border: '1px solid #24344f', borderRadius: '14px', overflow: 'hidden', display: 'flex', flexDirection: 'column', cursor: 'pointer' }}>
                 <div style={{ backgroundColor: '#fff', padding: '14px', height: '155px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <img src={getTipImageSrc(tip)} alt={tip.name} loading="lazy" onError={(e) => { if (!e.currentTarget.dataset.fallback) { e.currentTarget.dataset.fallback = '1'; e.currentTarget.src = makeTipFallbackSvg(tip); } }} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                 </div>
@@ -397,8 +498,8 @@ export default function SalesPage({
           const found = allProtocols.find((x) => x.id === id);
           if (found) openProtocol(found);
         }}
-        onPrev={() => {}}
-        onNext={() => {}}
+        onPrev={handlePrevProtocol}
+        onNext={handleNextProtocol}
         onSelectTip={openTipByCode}
         onCopyParams={(item, e) => {
           if (e) e.stopPropagation();
@@ -418,6 +519,26 @@ export default function SalesPage({
         isOffline={isOfflineSales}
       />
 
+      {activeGuide && (
+        <div onClick={(e) => { if (e.target === e.currentTarget) setActiveGuide(null); }} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5,10,20,0.8)', backdropFilter: 'blur(6px)', zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <div role="dialog" aria-modal="true" style={{ width: 'min(920px, 100%)', backgroundColor: '#111c30', border: '1px solid #2a3d5c', borderRadius: '18px', overflow: 'hidden' }}>
+            <div style={{ background: '#13254b', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 700 }}>{activeGuide.model} · {activeGuide.lang} · {activeGuide.duration}</div>
+                <h3 style={{ margin: '2px 0 0 0', fontSize: '1.05rem', fontWeight: 800, color: '#f8fafc' }}>{activeGuide.title}</h3>
+              </div>
+              <button onClick={() => setActiveGuide(null)} aria-label="닫기" style={{ backgroundColor: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '8px', padding: '6px 11px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                <X size={15} /> 닫기
+              </button>
+            </div>
+            <div style={{ position: 'relative', aspectRatio: '16 / 9', backgroundColor: '#000' }}>
+              <iframe src={`https://www.youtube.com/embed/${activeGuide.youtubeId}?autoplay=1&rel=0`} title={activeGuide.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />
+            </div>
+            <div style={{ padding: '12px 18px', fontSize: '0.83rem', color: '#cbd5e1' }}>{activeGuide.subtitle}</div>
+          </div>
+        </div>
+      )}
+
       <TipModal
         tip={activeTip}
         tipImageSrc={getTipImageSrc(activeTip)}
@@ -431,16 +552,17 @@ export default function SalesPage({
 
       {isMemoOpen && <MemoModal memos={memos} onClose={() => setIsMemoOpen(false)} />}
 
-      {/* Change Password Modal */}
+      {/* Change Password Modal with Confirm Field */}
       {isPwOpen && (
         <div onClick={(e) => { if (e.target === e.currentTarget) setIsPwOpen(false); }} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5,10,20,0.78)', zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-          <form onSubmit={handleChangePassword} style={{ width: 'min(380px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '16px', padding: '22px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <form role="dialog" aria-modal="true" onSubmit={handleChangePassword} style={{ width: 'min(380px, 100%)', backgroundColor: '#131e33', border: '1px solid #2b3e5c', borderRadius: '16px', padding: '22px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800 }}>내 비밀번호 변경 ({user.userId})</h3>
-              <button type="button" onClick={() => setIsPwOpen(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><X size={17} /></button>
+              <button type="button" onClick={() => setIsPwOpen(false)} aria-label="닫기" style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><X size={17} /></button>
             </div>
             <input type="password" required placeholder="현재 비밀번호 (초기값 = 영문 아이디)" value={curPw} onChange={(e) => setCurPw(e.target.value)} style={{ padding: '10px 12px', borderRadius: '9px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff' }} />
             <input type="password" required placeholder="새 비밀번호 (4자 이상)" value={newPw} onChange={(e) => setNewPw(e.target.value)} style={{ padding: '10px 12px', borderRadius: '9px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff' }} />
+            <input type="password" required placeholder="새 비밀번호 확인 (한 번 더 입력)" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} style={{ padding: '10px 12px', borderRadius: '9px', border: '1px solid #354b6e', backgroundColor: '#0b1220', color: '#fff' }} />
             {pwMsg && <div style={{ fontSize: '0.8rem', color: pwMsg.includes('변경되었습니다') ? '#4ade80' : '#f87171' }}>{pwMsg}</div>}
             <button type="submit" style={{ padding: '10px', borderRadius: '9px', border: 'none', backgroundColor: '#0284c7', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>비밀번호 변경</button>
           </form>
