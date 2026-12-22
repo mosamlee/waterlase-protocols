@@ -25,7 +25,7 @@ const INITIAL_PROTOCOLS = IS_OFFLINE_CLIENT ? clientProtocols : fullProtocols;
 const INITIAL_TIPS = IS_OFFLINE_CLIENT ? clientTips : fullTips;
 const INITIAL_MEMOS = IS_OFFLINE_CLIENT ? [] : fullMemos;
 
-const ADMIN_PASSWORD = 'admin';
+const ADMIN_PASSWORD = 'qwer123!@';
 const WEBHARD_DOWNLOAD_URL = 'https://webhard.imegagen.com:5001/sharing/e99B9RnxF';
 const STORAGE_KEY = 'waterlase_protocols_hub_v2';
 
