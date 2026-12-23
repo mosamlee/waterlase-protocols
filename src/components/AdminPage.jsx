@@ -2,8 +2,9 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Activity, Lock, LogOut, Eye, EyeOff, Download, RotateCcw,
   Search, ArrowLeft, Plus, Film, BookOpen, Users, BarChart3,
-  KeyRound, Trash2, RefreshCw, Copy, Check, MessageSquare
+  KeyRound, Trash2, RefreshCw, Copy, Check, MessageSquare, QrCode
 } from 'lucide-react';
+import QrShareModal from './QrShareModal';
 
 function fmtTime(iso) {
   if (!iso) return '-';
@@ -79,6 +80,7 @@ export default function AdminPage({
   const [ytInput, setYtInput] = useState('');
   const [editingNasId, setEditingNasId] = useState(null);
   const [nasInput, setNasInput] = useState('');
+  const [qrProtocol, setQrProtocol] = useState(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newForm, setNewForm] = useState({
     title: '',
@@ -839,6 +841,13 @@ export default function AdminPage({
                       {p.nasUrl && <span style={{ fontSize: '0.71rem', color: '#2dd4bf' }}>📥 NAS 연결됨</span>}
                     </div>
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      <button
+                        onClick={() => setQrProtocol(p)}
+                        title="시술 직통 QR 코드 보기 · 저장"
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 9px', borderRadius: '8px', border: '1px solid rgba(56,189,248,0.4)', backgroundColor: 'rgba(56,189,248,0.12)', color: '#38bdf8', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        <QrCode size={13} /> QR
+                      </button>
                       {editingNasId === p.id ? (
                         <>
                           <input type="url" value={nasInput} onChange={(e) => setNasInput(e.target.value)} placeholder="https://webhard.imegagen.com:5001/sharing/..." style={{ width: '210px', padding: '5px 8px', borderRadius: '7px', border: '1px solid #2dd4bf', backgroundColor: '#0b1220', color: '#fff', fontSize: '0.75rem' }} />
@@ -894,6 +903,7 @@ export default function AdminPage({
           </form>
         </div>
       )}
+      {qrProtocol && <QrShareModal protocol={qrProtocol} onClose={() => setQrProtocol(null)} />}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers, FileImage, Download, FolderDown, Star, Share2 } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wrench, FileText, Sparkles, Layers, FileImage, Download, FolderDown, Star, Share2, QrCode } from 'lucide-react';
 import BROCHURES from '../data/brochures.json';
 import BrochureLightbox from './BrochureLightbox';
 import SharePreviewModal from './SharePreviewModal';
+import QrShareModal from './QrShareModal';
 
 const EVIDENCE_BADGE = {
   ok: { label: '확인됨', bg: 'rgba(34, 197, 94, 0.16)', color: '#4ade80', border: 'rgba(34, 197, 94, 0.35)' },
@@ -32,6 +33,7 @@ export default function ProtocolModal({
 }) {
   const [activeBrochureView, setActiveBrochureView] = useState(null);
   const [sharePreviewMode, setSharePreviewMode] = useState(null); // null | 'image' | 'ment'
+  const [isQrOpen, setIsQrOpen] = useState(false);
   if (!protocol) return null;
 
   const linkedBrochures = BROCHURES.filter(
@@ -154,6 +156,29 @@ export default function ProtocolModal({
               >
                 <Share2 size={14} />
                 원장님 전달 이미지
+              </button>
+            )}
+            {!isOffline && (
+              <button
+                onClick={() => setIsQrOpen(true)}
+                title="이 시술 바로 열기 QR 코드 보기 · 저장"
+                style={{
+                  backgroundColor: 'rgba(56, 189, 248, 0.14)',
+                  border: '1px solid rgba(56, 189, 248, 0.42)',
+                  color: '#38bdf8',
+                  borderRadius: '9px',
+                  height: '36px',
+                  padding: '0 10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  fontSize: '0.79rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <QrCode size={14} /> QR
               </button>
             )}
             <button
@@ -758,6 +783,10 @@ export default function ProtocolModal({
             if (evtType === 'ment_copy' && onCopyMent) onCopyMent(item);
           }}
         />
+      )}
+
+      {!isOffline && isQrOpen && (
+        <QrShareModal protocol={protocol} onClose={() => setIsQrOpen(false)} />
       )}
     </div>
   );

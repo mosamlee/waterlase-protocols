@@ -129,6 +129,17 @@ function getCurrentRoute() {
   return 'public';
 }
 
+function getInitialDeepLinkProtocolId() {
+  if (typeof window === 'undefined') return null;
+  const raw = new URLSearchParams(window.location.search).get('p');
+  if (!raw) return null;
+  const key = raw.trim().toLowerCase();
+  const exact = PUBLIC_PROTOCOLS.find((p) => p.id.toLowerCase() === key);
+  if (exact) return exact.id;
+  const byLineup = PUBLIC_PROTOCOLS.find((p) => (p.lineupId || '').toLowerCase() === key);
+  return byLineup ? byLineup.id : null;
+}
+
 export default function App() {
   const [route, setRoute] = useState(() => getCurrentRoute());
 
@@ -249,8 +260,13 @@ export default function App() {
     }
   }, [adminPassword]);
 
+  const [activeProtocolId, setActiveProtocolId] = useState(() => getInitialDeepLinkProtocolId());
+
   useEffect(() => {
-    const syncRoute = () => setRoute(getCurrentRoute());
+    const syncRoute = () => {
+      setRoute(getCurrentRoute());
+      setActiveProtocolId(getInitialDeepLinkProtocolId());
+    };
     window.addEventListener('popstate', syncRoute);
     window.addEventListener('hashchange', syncRoute);
     return () => {
@@ -258,6 +274,22 @@ export default function App() {
       window.removeEventListener('hashchange', syncRoute);
     };
   }, []);
+
+  // Keep browser URL synced with ?p=<protocolId> on public dentist hub for instant sharing/QR
+  useEffect(() => {
+    if (IS_OFFLINE || route !== 'public') return;
+    const url = new URL(window.location.href);
+    if (activeProtocolId) {
+      if (url.searchParams.get('p') !== activeProtocolId) {
+        url.searchParams.set('p', activeProtocolId);
+        window.history.replaceState({}, '', `${url.pathname}?${url.searchParams.toString()}`);
+      }
+    } else if (url.searchParams.has('p')) {
+      url.searchParams.delete('p');
+      const qs = url.searchParams.toString();
+      window.history.replaceState({}, '', qs ? `${url.pathname}?${qs}` : url.pathname);
+    }
+  }, [activeProtocolId, route]);
 
   useEffect(() => {
     if (IS_OFFLINE) return;
@@ -289,7 +321,6 @@ export default function App() {
   const [tipScope, setTipScope] = useState('waterlase');
   const [tipFamily, setTipFamily] = useState('전체');
 
-  const [activeProtocolId, setActiveProtocolId] = useState(null);
   const [activeGuide, setActiveGuide] = useState(null);
   const [activeBrochure, setActiveBrochure] = useState(null);
   const [activeTip, setActiveTip] = useState(null);
