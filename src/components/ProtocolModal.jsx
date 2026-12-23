@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight, Copy, Check, ShieldAlert, PlayCircle, Wre
 import BROCHURES from '../data/brochures.json';
 import BrochureLightbox from './BrochureLightbox';
 import SharePreviewModal from './SharePreviewModal';
+import SummaryCardModal from './SummaryCardModal';
 import QrShareModal from './QrShareModal';
 
 const EVIDENCE_BADGE = {
@@ -32,7 +33,8 @@ export default function ProtocolModal({
   isOffline,
 }) {
   const [activeBrochureView, setActiveBrochureView] = useState(null);
-  const [sharePreviewMode, setSharePreviewMode] = useState(null); // null | 'image' | 'ment'
+  const [sharePreviewMode, setSharePreviewMode] = useState(null); // null | 'ment'
+  const [isSummaryCardOpen, setIsSummaryCardOpen] = useState(false);
   const [isQrOpen, setIsQrOpen] = useState(false);
   if (!protocol) return null;
 
@@ -134,30 +136,28 @@ export default function ProtocolModal({
                 {isFavorite ? '찜함' : '즐겨찾기'}
               </button>
             )}
-            {import.meta.env.VITE_HUB_MODE !== 'offline-client' && showSalesLayer && (
-              <button
-                onClick={() => setSharePreviewMode('image')}
-                title="원장님께 카톡·문자로 바로 전달할 수 있는 임상 요약 이미지(PNG) 미리보기"
-                style={{
-                  backgroundColor: 'rgba(13, 148, 136, 0.22)',
-                  border: '1px solid rgba(45, 212, 191, 0.45)',
-                  color: '#2dd4bf',
-                  borderRadius: '9px',
-                  height: '36px',
-                  padding: '0 11px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  fontSize: '0.79rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <Share2 size={14} />
-                원장님 전달 이미지
-              </button>
-            )}
+            <button
+              onClick={() => setIsSummaryCardOpen(true)}
+              title={showSalesLayer ? '원장님께 카톡·문자로 바로 전달할 수 있는 임상 요약 이미지(PNG) 미리보기' : '임상 프로토콜 한 장 요약 이미지(PNG) 보기 · 저장'}
+              style={{
+                backgroundColor: 'rgba(13, 148, 136, 0.22)',
+                border: '1px solid rgba(45, 212, 191, 0.45)',
+                color: '#2dd4bf',
+                borderRadius: '9px',
+                height: '36px',
+                padding: '0 11px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                fontSize: '0.79rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {showSalesLayer ? <Share2 size={14} /> : <FileImage size={14} />}
+              {showSalesLayer ? '원장님 전달 이미지' : '한 장 요약'}
+            </button>
             {!isOffline && (
               <button
                 onClick={() => setIsQrOpen(true)}
@@ -770,6 +770,17 @@ export default function ProtocolModal({
           brochure={activeBrochureView.brochure}
           initialSide={activeBrochureView.side}
           onClose={() => setActiveBrochureView(null)}
+        />
+      )}
+
+      {isSummaryCardOpen && (
+        <SummaryCardModal
+          protocol={protocol}
+          isSalesContext={Boolean(showSalesLayer)}
+          onClose={() => setIsSummaryCardOpen(false)}
+          onCompleted={(item) => {
+            if (onCardExported) onCardExported(item);
+          }}
         />
       )}
 
